@@ -26,6 +26,7 @@ export function Layout() {
             <NavLink to="/demo">Demo</NavLink>
             <NavLink to="/position">Position</NavLink>
             <NavLink to="/arm">Arm</NavLink>
+            <NavLink to="/analytics">Analytics</NavLink>
             <NavLink to="/evidence">Evidence</NavLink>
           </nav>
           <div className="masthead-right">

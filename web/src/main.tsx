@@ -10,6 +10,7 @@ import { Position } from "./pages/Position.tsx";
 import { Arm } from "./pages/Arm.tsx";
 import { Demo } from "./pages/Demo.tsx";
 import { Evidence } from "./pages/Evidence.tsx";
+import { Analytics } from "./pages/Analytics.tsx";
 import "./styles.css";
 
 const queryClient = new QueryClient();
@@ -26,6 +27,7 @@ createRoot(document.getElementById("root")!).render(
               <Route path="arm" element={<Arm />} />
               <Route path="demo" element={<Demo />} />
               <Route path="evidence" element={<Evidence />} />
+              <Route path="analytics" element={<Analytics />} />
             </Route>
           </Routes>
         </BrowserRouter>

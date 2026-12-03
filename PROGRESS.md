@@ -101,6 +101,16 @@
   - The agent is armed, cooldown 0, expiry 2027-01, unlimited allowance, 700 daUSDC, and it leads the next refill.
   - **Added an "Agent activity" log** on Position and Arm. Per refill it shows: repay detected, callback submitted, callback delivered, exit attempted, then withdrawn or skipped with the exact reason, the batch position and the pool cash at callback time. Backed by a cash-in poller and `/api/agent/:agent/activity`.
   - ABI lookups now use named events (`shared/abi.ts` `events`) instead of array indexes.
+- 2026-12-04: **Analytics page** (`/analytics`, `GET /api/analytics`). It shows:
+  - agents created, registered and armed;
+  - lifetime pool flows (supplied, borrowed, repaid, withdrawn, and withdrawn via FirstOut);
+  - per-agent attempts, wins, exits and skip reasons;
+  - the FirstOut pipeline (refills → callbacks → attempts → exits/skips/reverts) and latency;
+  - funding, and the latest activity.
+
+  Reconciled three ways: router exits = pool withdrawals by agents = the on-chain `exitedTotal` sum = 32 exits / 12,824 dUSDC.
+
+  **Bug found and fixed:** the load-balanced public RPC omitted the newest logs on one backend, so the poller skipped 3 withdrawals (900 dUSDC). Both pollers now re-scan a 600-block overlap and de-duplicate by (tx, logIndex).
 - **Budget after Phase 3:**
   - Deployer: ~0.06 lREACT and ~0.0019 Base ETH.
   - v2 Reactive contract: ~0.5 lREACT reserves plus 0.15 balance, about 20–40 reactions.

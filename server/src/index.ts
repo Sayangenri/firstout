@@ -12,6 +12,7 @@ import { MAX_REPAY, explainError, freeze, race, repay, reset } from "./actions.t
 import { ROOT, base, baseClient, borrower, lasnaClient, lasnaDeployment } from "./chain.ts";
 import { agentActivity, evidence, poolStatus, recentCashIns, startCashInIndexer, trace } from "./indexer.ts";
 import { RateLimiter } from "./rateLimit.ts";
+import { analytics, startAnalyticsIndexer } from "./analytics.ts";
 
 const PORT = Number(process.env.PORT ?? 8787);
 const limiter = new RateLimiter(Number(process.env.RATE_LIMIT_MS ?? 20_000), Number(process.env.GLOBAL_COOLDOWN_MS ?? 5_000));
@@ -75,6 +76,13 @@ app.get("/api/trace/:tx", async (c) => {
 });
 app.get("/api/recent", (c) => c.json(recent));
 app.get("/api/cash-ins", (c) => c.json(recentCashIns(30)));
+app.get("/api/analytics", async (c) => {
+  try {
+    return c.json(await analytics());
+  } catch (e) {
+    return c.json({ error: explainError(e) }, 502);
+  }
+});
 app.get("/api/agent/:agent/activity", async (c) => {
   const agent = c.req.param("agent");
   if (!/^0x[0-9a-fA-F]{40}$/.test(agent)) return c.json({ error: "bad agent address" }, 400);
@@ -117,4 +125,5 @@ if (existsSync(dist)) {
 
 process.chdir(ROOT);
 startCashInIndexer();
+startAnalyticsIndexer();
 serve({ fetch: app.fetch, port: PORT }, () => console.log(`FirstOut demo server on http://localhost:${PORT}`));

@@ -161,7 +161,9 @@ export function startCashInIndexer(fromBlock = BigInt(base.deployBlock), everyMs
   const tick = async () => {
     try {
       const latest = await baseLogsClient.getBlockNumber();
+      // Re-scan the last ~2 min each pass: the load-balanced RPC can omit the newest logs (dedupe by tx below).
       if (cursorBlock === 0n) cursorBlock = fromBlock;
+      else cursorBlock = cursorBlock > fromBlock + 600n ? cursorBlock - 600n : fromBlock;
       while (cursorBlock <= latest) {
         const to = cursorBlock + 49_999n < latest ? cursorBlock + 49_999n : latest; // publicnode allows 50k-block ranges
         const [repays, supplies] = await Promise.all([

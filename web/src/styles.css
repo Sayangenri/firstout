@@ -269,3 +269,14 @@ table.data tr:hover td { background: var(--paper); }
 .stage.done { color: var(--exit); }
 .stage.no { color: var(--alarm); }
 .stage.pending { color: var(--ink-2); }
+
+/* ---------------------------------------------------------------- analytics bars (single series) */
+.bars { display: grid; gap: 10px; }
+.bar-row2 { display: grid; grid-template-columns: minmax(120px, 34%) 1fr auto; gap: 12px; align-items: center; }
+.bar-label { font-size: 0.9rem; }
+.bar-track { height: 16px; background: var(--paper); border: 1px solid var(--hair); }
+.bar-fill { height: 100%; background: var(--ink); min-width: 2px; }
+.bar-fill.exit { background: var(--exit); }
+.bar-fill.amber { background: var(--amber); }
+.bar-value { font-size: 0.82rem; white-space: nowrap; }
+@media (max-width: 520px) { .bar-row2 { grid-template-columns: 1fr; gap: 4px; } }

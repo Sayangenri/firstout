@@ -87,6 +87,12 @@ export const events = {
   noEligible: parseAbiItem("event NoEligibleAgents(uint256 indexed originTx, uint256 amount)"),
   batch: parseAbiItem("event Batch(bytes32 indexed originTx, uint256 originBlock, uint256 agents)"),
   repay: parseAbiItem("event Repay(address indexed reserve, address indexed user, address indexed repayer, uint256 amount, bool useATokens)"),
+  withdraw: parseAbiItem("event Withdraw(address indexed reserve, address indexed user, address indexed to, uint256 amount)"),
+  borrow: parseAbiItem("event Borrow(address indexed reserve, address user, address indexed onBehalfOf, uint256 amount, uint8 interestRateMode, uint256 borrowRate, uint16 indexed referralCode)"),
+  updated: parseAbiItem("event AgentUpdated(address indexed agent, uint256 minChunk, uint64 expiry, bool active)"),
+  disarmed: parseAbiItem("event AgentDisarmed(address indexed agent)"),
+  exitAttempt: parseAbiItem("event ExitAttempt(address indexed agent, bool success, bytes reason, bytes32 indexed originTx, uint256 exited)"),
+  skipped: parseAbiItem("event Skipped(uint8 indexed reason, bytes32 indexed originTx)"),
   armed: parseAbiItem("event AgentArmed(address indexed agent, address indexed owner, address indexed pool, address asset, uint256 minChunk, uint64 expiry)"),
   supply: parseAbiItem("event Supply(address indexed reserve, address user, address indexed onBehalfOf, uint256 amount, uint16 indexed referralCode)"),
 };
