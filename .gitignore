@@ -1,0 +1,28 @@
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+keystore/
+
+# Foundry
+out/
+cache/
+broadcast/*/31337/
+broadcast/**/dry-run/
+lcov.info
+coverage/
+
+# Node / web
+node_modules/
+.next/
+dist/
+build/
+.turbo/
+*.tsbuildinfo
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
