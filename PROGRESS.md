@@ -11,7 +11,7 @@
 
 ## Blocked / needs owner
 - `FIRSTOUT_DOCS.md` was not provided. It's not in the repo or anywhere on disk.
-- A funded testnet deployer wallet (Base Sepolia ETH) is needed for S3 and S4.
+- The deployer wallet `0x4D43d4ABB2a45e8B0ec8eaaCA452E2a526Ef3e16` (generated 2026-12-03, testnet-only, key only in git-ignored `.env`) needs **≥ 0.6 Base Sepolia ETH** for S3 and S4. Its balance is currently 0.
 
 ## Verified facts (source → value)
 | Item | Brief said | Verified | Source |
