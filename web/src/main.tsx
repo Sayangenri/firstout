@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WagmiProvider } from "wagmi";
 import { wagmiConfig } from "./wagmi.ts";
@@ -25,7 +25,8 @@ createRoot(document.getElementById("root")!).render(
               <Route index element={<Home />} />
               <Route path="position" element={<Position />} />
               <Route path="arm" element={<Arm />} />
-              <Route path="demo" element={<Demo />} />
+              <Route path="try" element={<Demo />} />
+              <Route path="demo" element={<Navigate to="/try" replace />} />
               <Route path="evidence" element={<Evidence />} />
               <Route path="analytics" element={<Analytics />} />
             </Route>

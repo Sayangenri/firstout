@@ -23,7 +23,7 @@ export function Layout() {
             <span className="logo-word">FirstOut</span>
           </Link>
           <nav className="nav">
-            <NavLink to="/demo">Demo</NavLink>
+            <NavLink to="/try">Try it</NavLink>
             <NavLink to="/position">Position</NavLink>
             <NavLink to="/arm">Arm</NavLink>
             <NavLink to="/analytics">Analytics</NavLink>

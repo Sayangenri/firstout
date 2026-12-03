@@ -22,7 +22,7 @@
 | Origin block → callback block, **block timestamps** | **1 s** | **2 s** | 2 s |
 | Origin block → callback block, **block count × 0.2 s** | **1.0 s** | **1.4 s** | 1.4 s |
 
-Every run, with explorer links, is in **[EVIDENCE.md](EVIDENCE.md)**. **[▶ Try the demo](#run-it-locally)** (local), or verify a loop yourself in 2 minutes ([how](#verify-a-loop-yourself)).
+Every run, with explorer links, is in **[EVIDENCE.md](EVIDENCE.md)**. **[▶ Try it](#run-it-locally)** (local), or verify a loop yourself in 2 minutes ([how](#verify-a-loop-yourself)).
 
 ---
 
@@ -173,9 +173,9 @@ pnpm server                      # http://localhost:8787 (web app + API)
 ```
 
 Open http://localhost:8787 with MetaMask on **Base Sepolia**:
-1. **Demo** → *Get 10,000 test USDC* → *Supply*.
+1. **Try it** → *Get 10,000 dUSDC* → *Supply*.
 2. **Arm** → create your agent → approve → set rules.
-3. **Demo** → *Freeze pool* → *Try a normal withdraw*: it fails on-chain.
+3. **Try it** → *Freeze* → *Withdraw everything*: it fails (MetaMask predicts this before you sign).
 4. *Repay $X*: watch the live timeline, Base → Lasna → Base, with the dUSDC landing in your wallet about 1–2 s later.
 5. *Race mode*: a manual withdraw after N ms competes with FirstOut.
 

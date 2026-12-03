@@ -19,7 +19,7 @@ export function Home() {
             wallet about one second later. There's no bot to run, and it never holds your funds.
           </p>
           <div className="cta">
-            <Link className="btn exit big" to="/demo">Run the demo <span className="arrow">→</span></Link>
+            <Link className="btn exit big" to="/try">Try it live <span className="arrow">→</span></Link>
             <a className="btn big" href="#how">How it works</a>
           </div>
         </div>
