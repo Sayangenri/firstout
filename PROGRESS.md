@@ -11,8 +11,14 @@
 
 - 2026-12-03: **Phase 0 gate: S1–S6 PASS, S7 NO-GO.** Ran 10 live loops (latency p50 1 s / max 2 s by timestamp, ≈1.3 s by block count) and proved topic filtering. Callback gas is sized at 1.5M for 10 agents. See `spike/RESULTS.md`.
 
+- 2026-12-03: Owner approved the Phase 0 gate.
+- 2026-12-03: **Phase 1 contracts written and compiling** (solc 0.8.29, a single compiler version, so no split): DemoUSDC, DemoAToken, DemoPool, IPoolMinimal, ExitAgent, ExitAgentFactory, FirstOutRouter, FirstOutReactive.
+  - Aave V3 parity was verified against the real Base Sepolia pool: its implementation bytecode contains the 4 selectors, and its logs contain the 4 event topics.
+  - Local end-to-end smoke tests pass (3), and the gas probes pass (3).
+  - MCP `check_rc_source` is OK for both the Router and the Reactive contract.
+
 ## In progress
-- Waiting for the owner's review of `spike/RESULTS.md` (phase gate) before Phase 1.
+- Phase 2: the full unit, fuzz and invariant suite, then CI.
 
 ## Budget
 - Deployer `0x4D43d4ABB2a45e8B0ec8eaaCA452E2a526Ef3e16` (testnet-only, key only in git-ignored `.env`).
@@ -46,4 +52,15 @@
 - **D5: Callback gas limit defaults to 1.5M with batch cap 10 (both owner-settable).** Live measurement shows ~112k per agent cold, plus 130k proxy overhead and ~25k intrinsic. The fee is charged on gas used, so a generous limit is free. The docs' 500–800k only covers about 5 agents; FIRSTOUT_DOCS will be synced.
 - **D6: The indexer correlates callbacks through our own destination events** (`originTx` in `ExitAttempt`/`Exited`). On Lasna, `getCallbacks()` returns empty.
 - **D7: Latency is reported two ways.** Block-timestamp delta (whole seconds, as the brief asks) plus block-count × 0.2 s for sub-second resolution.
+- **D8: The utilization threshold is checked *after* the refill lands, at execution time on Base.** This follows the brief and FIRSTOUT_DOCS ("utilization ≥ threshold at the moment cash returns"). Consequence: a refill that is large relative to the pool (e.g. 10% of supply) drops utilization below a 95% threshold, and agents skip. In real freezes, refills are small relative to the pool (USD1: 2.1M vs 105M, about 2%). The demo pool will be sized so a "Repay $X" leaves it above 95%, and the UI will default the threshold to 90%.
+- **D9: Real gas with the actual contracts (cold storage, `vm.cool`).**
+  - `Router.execute`: 151k for 1 agent, 545k for 5, 1.03M for 10, after packing ExitAgent storage (it was 1.26M for 10 before).
+  - Callback default stays at the **1.5M proven live in S6**, which leaves ~0.31M headroom over 1.03M + 155k proxy/intrinsic.
+  - `react()` was 302k–550k in tests, but those numbers are inflated: the mock system contract writes the callback payload to storage, while the real one only emits an event. Even so, everything stays under Lasna's 900k cap.
+  - `MAX_SCAN` was lowered to 100 registry entries per `react()`.
+- **D10: Registry spam is a known limit.** Anyone can create agents (one per owner/pool/asset), and each AgentArmed event costs the Reactive contract one reaction (~0.012 lREACT). Mitigations: AgentArmed is filtered to our pool via topic3; selection is round-robin, so no agent is starved; and `MAX_SCAN` bounds the cost per reaction. This will be documented in SECURITY.md.
+- **D11: Event fields beyond the brief.**
+  - `ExitAttempt` also carries `originTx` and `exited`, and `Skipped` carries `originTx`, so the indexer can correlate them (D6).
+  - The Router also emits `Batch(originTx, originBlock, n)`.
+  - `sweep()` can be called by anyone, because the destination is fixed to the owner.
 - **D4: Timestamps, not block counts.** Base Sepolia has 200 ms blocks, so cooldowns and expiry use `block.timestamp`, per the buildathon rules.
