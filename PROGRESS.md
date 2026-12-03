@@ -29,7 +29,28 @@
 ## In progress
 - Phase 2 gate, remaining items:
   - (a) ✅ The public repo https://github.com/Sayangenri/firstout was created 2026-12-03. The first CI run passed every step: fmt, build, tests with 5,000 fuzz runs and invariants, and coverage (run 47105128995).
-  - (b) Live-loop evidence (`scripts/live-loop.ts`, at least 20 runs). This needs the Phase 3 deployment first.
+  - (b) ✅ Live-loop evidence: 24 runs on v2, all delivered (see below and EVIDENCE.md).
+- 2026-12-03: **Phase 3: deployed, funded, healthy.**
+  - **v1** (archived in `deployments/v1/`, `evidence/v1/`):
+    - 24/24 live loops delivered, p50 1 s / p95 2 s.
+    - It revealed a **fairness bug**: when every agent fit in one batch, the round-robin cursor never advanced, so lender 1 took 24/24 refills.
+    - Retired: the Reactive contract is paused, and both agents are disarmed with approvals revoked.
+    - About 0.43 lREACT is stranded in the v1 Reactive contract, which has no withdraw function. **v2 adds an owner-only `withdrawFunds`.**
+  - **v2** (current, `deployments/*.json`):
+    - It reuses DemoUSDC, DemoPool and DemoAToken, and redeploys the Factory, Router and Reactive contract.
+    - Base contracts are verified on Sourcify.
+    - **24/24 live loops delivered. Latency p50 1 s / p95 2 s / max 2 s by timestamp; p50 1.0 s / p95 1.4 s by block count. 9,724 dUSDC exited, split 12/12 between the two lenders.**
+  - `pnpm health`: both sides at debt 0, Reactive MCP `get_rc_health` = HEALTHY, 5/5 subscriptions active.
+  - The demo borrower `0xc21F7F7EBa110656d135DEa4BAD1D50bF89239b3` holds DEMO_BORROWER (a separate key from the deployer). Lender 2 is `0x9aD071596934960ffCeFfAa98cf3d410CAfe4A50`.
+  - Scripts:
+    - `script/Deploy.s.sol` (DeployBase, DeployReactive, DeployRouter, WireReactive, DeployFactoryOnly);
+    - `scripts/health.ts`, `scripts/seed-demo.ts`, `scripts/live-loop.ts`;
+    - `scripts/lib/{config,stats}.ts`, with node:test unit tests.
+  - CI now also runs a TypeScript job (typecheck + unit tests).
+- **Budget after Phase 3:**
+  - Deployer: ~0.06 lREACT and ~0.0019 Base ETH.
+  - v2 Reactive contract: ~0.5 lREACT reserves plus 0.15 balance, about 20–40 reactions.
+  - **More lREACT is needed for the Phase 4 demo and video:** ~0.03 Base Sepolia ETH buys 3 lREACT, about 180 reactions.
 
 ## Budget
 - Deployer `0x4D43d4ABB2a45e8B0ec8eaaCA452E2a526Ef3e16` (testnet-only, key only in git-ignored `.env`).
