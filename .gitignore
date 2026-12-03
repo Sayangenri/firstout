@@ -29,3 +29,6 @@ build/
 
 # Spike vendored deps (re-create with commands in spike/PLAN.md)
 spike/lib/
+
+# Local Claude Code config
+.claude/

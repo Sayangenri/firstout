@@ -47,6 +47,26 @@
     - `scripts/health.ts`, `scripts/seed-demo.ts`, `scripts/live-loop.ts`;
     - `scripts/lib/{config,stats}.ts`, with node:test unit tests.
   - CI now also runs a TypeScript job (typecheck + unit tests).
+- 2026-12-03: **Phase 4: web app + demo server built and checked in the browser.**
+  - **Web** (`web/`, Vite + React + wagmi/viem, Base Sepolia, injected wallet):
+    - pages: Home (problem, solution, how it works, honest limits), My position (live gauge, ≥95% badge), Arm (3-step wizard: create → approve with a limit → set rules; disarm, rearm, revoke), Demo control room (8 actions plus a live per-exit timeline), Evidence (stats, histogram, runs, contracts, non-custodial rules);
+    - every write shows "You will sign" (contract, function, args) before the wallet prompt;
+    - the testnet banner is on every page, the "Lenders only" note is on Arm, and the layout is mobile friendly.
+  - **Demo server** (`server/`, Hono):
+    - write endpoints: `/api/freeze`, `/api/repay?amount=`, `/api/race?amount=&delayMs=`, `/api/reset`;
+    - read-only endpoints: `/api/pool`, `/api/trace/:tx` (indexer: Base → Lasna → Base, with latency, exits and skip reasons), `/api/recent`, `/api/evidence`, `/api/health`;
+    - rate limit: 1 action per 20 s per IP, a 5 s global cooldown, and a mutex on the borrower nonce;
+    - the DEMO_BORROWER key is server-side only;
+    - it serves `web/dist`.
+  - **Bugs caught by tests:**
+    - the global cooldown started at t=0, which blocked the first action after a restart;
+    - sepolia.base.org caps `eth_getLogs` at 200 blocks, so the indexer now searches origin+199.
+  - **Browser checks** (built-in browser, no wallet extension):
+    - Repay 300 from the UI gave a live timeline: Base origin → Lasna react (+0 s) → callback (+2 s, 204,971 gas) → 300 dUSDC to a lender.
+    - Race mode: the manual withdraw 3 s after the repay **failed on-chain**, because FirstOut had already taken the cash.
+    - Evidence page OK; 0 console errors; mobile layout OK.
+    - **Not checkable here:** wallet-signed flows (faucet, supply, arm wizard, normal withdraw), because the built-in browser has no injected wallet. The same contract calls are exercised on-chain by `scripts/seed-demo.ts`, and the owner should click through them once with MetaMask.
+  - `scripts/check-bundle.sh` PASSED: none of the 3 private keys and no secret env names are in `web/dist`, and `web/src` uses no `VITE_`/`NEXT_PUBLIC_`. CI runs it, plus the server tests and the web build.
 - **Budget after Phase 3:**
   - Deployer: ~0.06 lREACT and ~0.0019 Base ETH.
   - v2 Reactive contract: ~0.5 lREACT reserves plus 0.15 balance, about 20–40 reactions.

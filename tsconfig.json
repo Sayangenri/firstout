@@ -12,6 +12,7 @@
     "allowImportingTsExtensions": true
   },
   "include": [
-    "scripts/**/*.ts"
+    "scripts/**/*.ts",
+    "shared/**/*.ts"
   ]
 }
