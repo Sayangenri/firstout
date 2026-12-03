@@ -10,7 +10,7 @@ import { formatEther, isHash, type Hex } from "viem";
 import { abi, SYSTEM_CONTRACT } from "../../shared/abi.ts";
 import { MAX_REPAY, explainError, freeze, race, repay, reset } from "./actions.ts";
 import { ROOT, base, baseClient, borrower, lasnaClient, lasnaDeployment } from "./chain.ts";
-import { evidence, poolStatus, trace } from "./indexer.ts";
+import { agentActivity, evidence, poolStatus, recentCashIns, startCashInIndexer, trace } from "./indexer.ts";
 import { RateLimiter } from "./rateLimit.ts";
 
 const PORT = Number(process.env.PORT ?? 8787);
@@ -74,6 +74,16 @@ app.get("/api/trace/:tx", async (c) => {
   }
 });
 app.get("/api/recent", (c) => c.json(recent));
+app.get("/api/cash-ins", (c) => c.json(recentCashIns(30)));
+app.get("/api/agent/:agent/activity", async (c) => {
+  const agent = c.req.param("agent");
+  if (!/^0x[0-9a-fA-F]{40}$/.test(agent)) return c.json({ error: "bad agent address" }, 400);
+  try {
+    return c.json(await agentActivity(agent as Hex, Math.min(Number(c.req.query("limit") ?? "12"), 30)));
+  } catch (e) {
+    return c.json({ error: explainError(e) }, 502);
+  }
+});
 app.get("/api/evidence", (c) => c.json(evidence()));
 app.get("/api/health", async (c) => {
   const [rcDebt, rcRes, rcBal, rDebt, rRes, borrowerEth] = await Promise.all([
@@ -106,4 +116,5 @@ if (existsSync(dist)) {
 }
 
 process.chdir(ROOT);
+startCashInIndexer();
 serve({ fetch: app.fetch, port: PORT }, () => console.log(`FirstOut demo server on http://localhost:${PORT}`));

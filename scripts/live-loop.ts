@@ -16,6 +16,7 @@ import {
 import { privateKeyToAccount } from "viem/accounts";
 import { baseSepolia } from "viem/chains";
 import { abi, BASE_RPC, baseClient, deployments, explorer, lasnaClient, requireKey } from "./lib/config.ts";
+import { events } from "../shared/abi.ts";
 import { histogram, summarize } from "./lib/stats.ts";
 
 const RUNS = Number(process.argv[2] ?? 20);
@@ -73,7 +74,7 @@ async function findCallback(originTx: Hex, fromBlock: bigint, deadline: number) 
   while (Date.now() < deadline) {
     const logs = await baseClient.getLogs({
       address: base.router,
-      event: abi.router[0],
+      event: events.batch,
       args: { originTx },
       fromBlock,
     });
@@ -88,7 +89,7 @@ async function findReactive(originTx: Hex, fromBlock: bigint, deadline: number) 
   while (Date.now() < deadline) {
     const logs = await lasnaClient.getLogs({
       address: lasna.firstOutReactive,
-      event: abi.reactive[5],
+      event: events.dispatched,
       args: { originTx: topic },
       fromBlock,
     });

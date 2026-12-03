@@ -1,5 +1,5 @@
 // FirstOut ABIs shared by scripts/, server/ and web/. Public data only: no secrets in this folder.
-import { parseAbi } from "viem";
+import { parseAbi, parseAbiItem } from "viem";
 
 export const SYSTEM_CONTRACT = "0x8888888888888888888888888888888888888888" as const;
 
@@ -73,9 +73,22 @@ export const abi = {
     "function paused() view returns (bool)",
     "function batchCap() view returns (uint256)",
     "function callbackGasLimit() view returns (uint64)",
+    "function cursor() view returns (uint256)",
+    "function agents(uint256) view returns (address)",
+    "function agentInfo(address) view returns (uint128 minChunk, uint64 expiry, bool active, bool known)",
     "event Dispatched(uint256 indexed originTx, uint256 agentCount, uint256 amount, bool requested)",
     "event NoEligibleAgents(uint256 indexed originTx, uint256 amount)",
   ]),
+};
+
+/** Named events (safer than indexing into the ABI arrays above). */
+export const events = {
+  dispatched: parseAbiItem("event Dispatched(uint256 indexed originTx, uint256 agentCount, uint256 amount, bool requested)"),
+  noEligible: parseAbiItem("event NoEligibleAgents(uint256 indexed originTx, uint256 amount)"),
+  batch: parseAbiItem("event Batch(bytes32 indexed originTx, uint256 originBlock, uint256 agents)"),
+  repay: parseAbiItem("event Repay(address indexed reserve, address indexed user, address indexed repayer, uint256 amount, bool useATokens)"),
+  armed: parseAbiItem("event AgentArmed(address indexed agent, address indexed owner, address indexed pool, address asset, uint256 minChunk, uint64 expiry)"),
+  supply: parseAbiItem("event Supply(address indexed reserve, address user, address indexed onBehalfOf, uint256 amount, uint16 indexed referralCode)"),
 };
 
 export const explorer = {

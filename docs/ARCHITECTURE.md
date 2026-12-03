@@ -132,6 +132,7 @@ Following the buildathon guidance, cooldowns and expiry use `block.timestamp`, n
 | Piece | Path | Notes |
 |---|---|---|
 | Demo server | `server/src/index.ts` | `POST /api/{freeze,repay,race,reset}` with 1 action per 20 s per IP, a 5 s global cooldown, and a nonce mutex. `GET /api/{pool,trace/:tx,recent,evidence,health}`. Serves `web/dist` |
+| Agent activity | `server/src/indexer.ts` | A background poller records every pool `Repay`/`Supply` since deployment. `GET /api/agent/:agent/activity` follows one agent through each refill (repay detected → callback submitted → callback delivered → exit attempted → withdrawn or skipped with its on-chain reason, plus its position in the batch and the pool cash at callback time) and reads its Lasna registry entry and its position for the next refill. `/position?agent=0x…` shows it for any agent |
 | Indexer | `server/src/indexer.ts` | Base receipt → Router `Batch` by `originTx` (within 200 blocks, the sepolia.base.org `eth_getLogs` cap) and Lasna `Dispatched` / `NoEligibleAgents` by `originTx`; decodes `ExitAttempt`, `Exited` and `Skipped` |
 | Web | `web/` | Vite, React and wagmi with the injected connector. Imports only `deployments/*.json` and `shared/abi.ts` |
 | Health | `scripts/health.ts` | Debt, reserves and balance on both sides; MCP `get_rc_health` |

@@ -1,15 +1,19 @@
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAccount } from "wagmi";
 import { UtilBar } from "../components/Gauge.tsx";
 import { ConnectButton } from "../components/Layout.tsx";
 import { addresses, explorer, fmtUsd, short } from "../config.ts";
 import { useMe, usePool } from "../hooks.ts";
+import { AgentActivity } from "../components/AgentActivity.tsx";
 
 export function Position() {
   const { isConnected } = useAccount();
   const pool = usePool();
   const me = useMe();
   const armedNow = me.armed && me.rules && Number(me.rules.expiry) * 1000 > Date.now();
+  const [params] = useSearchParams();
+  const inspect = params.get("agent");
+  const shownAgent = me.agent ?? (inspect && /^0x[0-9a-fA-F]{40}$/.test(inspect) ? inspect : undefined);
 
   return (
     <>
@@ -68,6 +72,7 @@ export function Position() {
           </div>
         </section>
       </div>
+      {shownAgent && <AgentActivity agent={shownAgent} />}
     </>
   );
 }

@@ -19,6 +19,11 @@ export const lasna = defineChain({
 const BASE_RPC = process.env.BASE_SEPOLIA_RPC ?? "https://sepolia.base.org";
 export const baseClient = createPublicClient({ chain: baseSepolia, transport: http(BASE_RPC) });
 export const lasnaClient = createPublicClient({ chain: lasna, transport: http(lasna.rpcUrls.default.http[0]) });
+/** sepolia.base.org caps eth_getLogs at 200 blocks; range scans use a node that allows wider ranges. */
+export const baseLogsClient = createPublicClient({
+  chain: baseSepolia,
+  transport: http(process.env.BASE_LOGS_RPC ?? "https://base-sepolia-rpc.publicnode.com"),
+});
 
 export type BaseDeployment = {
   deployBlock: number;

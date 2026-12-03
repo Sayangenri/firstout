@@ -94,6 +94,13 @@
 - Submit on DoraHacks: the repo link, addresses (README), the 3-tx proof row and the video. Deadline: 2026-12-05 20:00 UTC.
 - Optional: deploy the web app and demo server publicly (only on your go-ahead).
 
+- 2026-12-04: **Debugged the owner's "no withdrawal" report** (repays at Base blocks 67,071,047 and 67,071,230). **No fault found.**
+  - Subscriptions: 5/5 active on the right DemoPool (MCP `list_subscriptions`).
+  - Both repays were detected on Lasna (`Dispatched`, 3 agents). Both callbacks were delivered by the official proxy (`0xd0f7…` and `0xc884…`).
+  - The Router called agent `0xB4d0…` both times, at positions 3/3 and 2/3. Pool cash before each callback was 300, and the earlier agents in the batch took all of it, so the agent emitted `Skipped(BelowMinChunk)` with exitable 0. That's correct round-robin behaviour.
+  - The agent is armed, cooldown 0, expiry 2027-01, unlimited allowance, 700 daUSDC, and it leads the next refill.
+  - **Added an "Agent activity" log** on Position and Arm. Per refill it shows: repay detected, callback submitted, callback delivered, exit attempted, then withdrawn or skipped with the exact reason, the batch position and the pool cash at callback time. Backed by a cash-in poller and `/api/agent/:agent/activity`.
+  - ABI lookups now use named events (`shared/abi.ts` `events`) instead of array indexes.
 - **Budget after Phase 3:**
   - Deployer: ~0.06 lREACT and ~0.0019 Base ETH.
   - v2 Reactive contract: ~0.5 lREACT reserves plus 0.15 balance, about 20–40 reactions.

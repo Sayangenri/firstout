@@ -3,6 +3,7 @@ import { maxUint256, parseUnits, type Address } from "viem";
 import { useAccount, useWriteContract } from "wagmi";
 import { ConnectButton } from "../components/Layout.tsx";
 import { TxAction } from "../components/TxAction.tsx";
+import { AgentActivity } from "../components/AgentActivity.tsx";
 import { abi, addresses, AMOUNT_MODE, explorer, fmtUsd, short } from "../config.ts";
 import { useMe } from "../hooks.ts";
 
@@ -179,6 +180,7 @@ export function Arm() {
           <AgentPanel agent={agent} me={me} expired={expired} />
         </div>
       )}
+      {agent && <AgentActivity agent={agent} />}
     </>
   );
 }

@@ -254,3 +254,18 @@ table.data tr:hover td { background: var(--paper); }
   .recorder .tx { display: none; }
   .actions-list > li { grid-template-columns: 1fr; gap: 6px; }
 }
+
+/* ---------------------------------------------------------------- agent activity */
+.activity { margin-top: 24px; }
+.activity-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.activity-list li { padding: 12px 16px; border-bottom: 1px solid var(--hair); display: grid; gap: 6px; border-left: 6px solid var(--hair); }
+.activity-list li.outcome-withdrawn { border-left-color: var(--exit); }
+.activity-list li.outcome-skipped { border-left-color: var(--amber); }
+.activity-list li.outcome-failed { border-left-color: var(--alarm); }
+.activity-top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+.stages { display: flex; flex-wrap: wrap; gap: 4px 16px; font-family: var(--mono); font-size: 0.76rem; }
+.stage-item { white-space: nowrap; }
+.stage { display: inline-block; width: 1em; text-align: center; }
+.stage.done { color: var(--exit); }
+.stage.no { color: var(--alarm); }
+.stage.pending { color: var(--ink-2); }
