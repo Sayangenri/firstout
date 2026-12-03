@@ -28,7 +28,7 @@
 
 ## In progress
 - Phase 2 gate, remaining items:
-  - (a) A GitHub remote, so CI runs and the badge works. Needs the owner's OK, because the repo will be public.
+  - (a) ✅ The public repo https://github.com/Sayangenri/firstout was created 2026-12-03. The first CI run passed every step: fmt, build, tests with 5,000 fuzz runs and invariants, and coverage (run 47105128995).
   - (b) Live-loop evidence (`scripts/live-loop.ts`, at least 20 runs). This needs the Phase 3 deployment first.
 
 ## Budget
