@@ -79,13 +79,16 @@
 - [x] ExitAgent, ExitAgentFactory, FirstOutRouter (Base Sepolia) and FirstOutReactive (Lasna) deployed and funded (v2); `pnpm health` reports HEALTHY
 - [x] Unit, fuzz, invariant and local end-to-end tests pass in CI (86 Foundry tests, 100% line coverage)
 - [x] 24 live loops with origin, reactive and callback hashes, and p50/p95 latency, in EVIDENCE.md
-- [~] Web app with arm wizard, rules, position page, demo room, live timeline and evidence page. The server-driven demo was verified end to end in the browser (Repay and Race, live timeline, 0 console errors). **Still to do:** the owner clicks through the wallet-signed flows (faucet, supply, arm, normal withdraw) with MetaMask, because the built-in browser has no wallet
+- [x] Web app with arm wizard, rules, position page, demo room, live timeline and evidence page, working end to end. **The owner tested it with MetaMask on 2026-12-03.** Wallet `0xdA17…3FCe` is a MetaMask EIP-7702 smart account, and MetaMask's relayer paid its gas.
+  - Steps done: faucet, then supply of 1,000 (tx `0x9e08…3184`), then create agent `0xB4d0…Ef28` (tx `0x9db8…7c09`), approve, and rules (90%, All, min 1).
+  - Repay 300: origin `0xfc3d…52cf`, Lasna `0x5342…ebb1`, callback `0x1b67…ba0c`. The callback paid **300 dUSDC to the owner** in 1 s by timestamps (1.2 s by blocks). The other 2 agents skipped with BelowMinChunk. Verified against the raw receipts.
+  - Balances reconcile: 9,300 dUSDC, 700 daUSDC, agent holds 0.
+  - Step 05 (normal withdraw) was blocked by MetaMask's pre-sign simulation ("likely to fail"), which is the expected outcome; it wasn't mined.
 - [x] Demo server with server-only keys and rate limits; bundle checked for secrets (CI)
 - [x] README, ARCHITECTURE, SECURITY, EVIDENCE, PROGRESS and LICENSE written; FIRSTOUT_DOCS synced
 - [x] Honest-limits section present (race, demo simplifications, testnet, lenders only)
 
 ## Remaining before submission (owner)
-- Test the wallet flows in the web app with MetaMask on Base Sepolia (`pnpm server`, then http://localhost:8787).
 - Top up lREACT (~0.03 Base Sepolia ETH → faucet) before recording, because the Reactive contract has ~20 reactions left.
 - Record the < 3-minute demo video.
 - Submit on DoraHacks: the repo link, addresses (README), the 3-tx proof row and the video. Deadline: 2026-12-05 20:00 UTC.
