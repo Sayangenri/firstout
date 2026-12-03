@@ -110,6 +110,13 @@ contract FirstOutReactive is AbstractReactive {
         _coverDebt();
     }
 
+    /// @notice Recover unused operating funds (lREACT) held by this contract, e.g. when retiring a deployment.
+    ///         Cannot touch reserves held by the system contract. Pause first to stop new reactions.
+    function withdrawFunds(address payable to, uint256 amount) external onlyOwner {
+        (bool ok,) = to.call{value: amount}("");
+        if (!ok) revert InvalidConfig();
+    }
+
     // ------------------------------------------------------------------ react
 
     /// @inheritdoc IReactive
@@ -219,7 +226,10 @@ contract FirstOutReactive is AbstractReactive {
                 selected[n++] = a;
             }
         }
-        if (len != 0) cursor = (start + i) % len;
+        // Fairness: order inside a batch decides who reaches the refill first. If the whole registry fit in
+        // this scan, rotate the start by one so a different agent leads the next batch; otherwise resume
+        // right after the last agent scanned so agents beyond the cap get their turn.
+        if (len != 0) cursor = i == len ? (start + 1) % len : (start + i) % len;
         assembly {
             mstore(selected, n)
         }

@@ -249,6 +249,37 @@ contract FirstOutReactiveTest is FirstOutFixture {
         assertEq(a3[1], list[0], "wraps around");
     }
 
+    /// @dev Regression (found live, v1 deployment): when every agent fits in one batch the cursor never moved,
+    ///      so the same agent always led the batch and took every refill. The lead must rotate.
+    function test_select_rotatesLeadWhenAllAgentsFit() public {
+        address[] memory list = _register(3, 0); // batchCap 10 > 3 agents
+        _react(_repayLog(1e6));
+        (address[] memory b1,,) = _lastCallbackAgents();
+        _react(_repayLog(1e6));
+        (address[] memory b2,,) = _lastCallbackAgents();
+        _react(_repayLog(1e6));
+        (address[] memory b3,,) = _lastCallbackAgents();
+        _react(_repayLog(1e6));
+        (address[] memory b4,,) = _lastCallbackAgents();
+        assertEq(b1.length, 3);
+        assertEq(b1[0], list[0]);
+        assertEq(b2[0], list[1]);
+        assertEq(b3[0], list[2]);
+        assertEq(b4[0], list[0]);
+        assertEq(b2[2], list[0], "everyone still in the batch");
+    }
+
+    function test_withdrawFunds_onlyOwner() public {
+        vm.deal(address(rc), 2 ether);
+        vm.prank(alice);
+        vm.expectRevert(FirstOutReactive.NotOwner.selector);
+        rc.withdrawFunds(payable(alice), 1 ether);
+        address payable to = payable(makeAddr("treasury"));
+        rc.withdrawFunds(to, 1.5 ether);
+        assertEq(to.balance, 1.5 ether);
+        assertEq(address(rc).balance, 0.5 ether);
+    }
+
     function test_noEligible_noCallback() public {
         _register(2, 100e6);
         IReactive.LogRecord memory r = _repayLog(10e6);
