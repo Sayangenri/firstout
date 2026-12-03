@@ -16,10 +16,6 @@ export function Layout() {
   return (
     <>
       <div className="hazard" />
-      <div className="testnet">
-        <span>Testnet only · Base Sepolia × Reactive Lasna</span>
-        <span>Demo tokens have no value</span>
-      </div>
       <header className="masthead">
         <div className="masthead-in">
           <Link to="/" className="logo" aria-label="FirstOut home">
@@ -42,7 +38,7 @@ export function Layout() {
       </main>
       <footer className="foot">
         <div className="foot-in">
-          <span>FirstOut doesn't create liquidity. It gives small lenders the same speed as bots.</span>
+          <span>FirstOut doesn't create liquidity. It gives small lenders the same speed as bots. Testnet only: Base Sepolia × Reactive Lasna.</span>
           <span>
             <a href="https://github.com/Sayangenri/firstout" target="_blank" rel="noreferrer">Source</a> ·{" "}
             <a href="https://dev.reactive.network" target="_blank" rel="noreferrer">Reactive Network</a>

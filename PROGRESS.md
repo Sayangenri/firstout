@@ -139,4 +139,5 @@
   - `ExitAttempt` also carries `originTx` and `exited`, and `Skipped` carries `originTx`, so the indexer can correlate them (D6).
   - The Router also emits `Batch(originTx, originBlock, n)`.
   - `sweep()` can be called by anyone, because the destination is fixed to the owner.
+- **D12: No top testnet banner (owner request, 2026-12-03).** The owner asked to remove the "Testnet only… / Demo tokens have no value" bar, which overrides the brief's "testnet banner everywhere" rule. The testnet notice moves to the footer on every page; the Home and Demo copy, the README and the wallet picker ("Base Sepolia (testnet)") still say it.
 - **D4: Timestamps, not block counts.** Base Sepolia has 200 ms blocks, so cooldowns and expiry use `block.timestamp`, per the buildathon rules.
