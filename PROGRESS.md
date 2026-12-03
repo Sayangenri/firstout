@@ -6,12 +6,17 @@
 - 2026-12-03: Created the repo with `.gitignore` and `.env.example`.
 - 2026-12-03: Read the official Omni docs (`Reactive-Network/documentation`, docs/docs/*), the buildathon post, `reactive-lib-omni`, `reactive-test-lib` and `reactive-smart-contract-demos`. Verified the [VERIFY] items below.
 
+- 2026-12-03: Added `docs/FIRSTOUT_DOCS.md` (provided by the owner).
+- 2026-12-03: **S1 PASS** (9/9 local tests, MCP `check_rc_source` OK), **S2 PASS**, **S7 NO-GO**. S6 has local numbers. See `spike/RESULTS.md`.
+
 ## In progress
-- Phase 0 spike plan (`spike/PLAN.md`), waiting for approval.
+- Phase 0: S3–S6 live, waiting on funding.
 
 ## Blocked / needs owner
-- `FIRSTOUT_DOCS.md` was not provided. It's not in the repo or anywhere on disk.
-- The deployer wallet `0x4D43d4ABB2a45e8B0ec8eaaCA452E2a526Ef3e16` (generated 2026-12-03, testnet-only, key only in git-ignored `.env`) needs **≥ 0.6 Base Sepolia ETH** for S3 and S4. Its balance is currently 0.
+- The deployer wallet `0x4D43d4ABB2a45e8B0ec8eaaCA452E2a526Ef3e16` (generated 2026-12-03, testnet-only, key only in git-ignored `.env`) needs **≥ 0.6 Base Sepolia ETH** for S3 and S4. It holds 0.01 ETH as of S1.
+
+## Open question
+- Callback gas: a batch of 10 agents needs ≈ 1.15M gas (S6 local), but the docs suggest 500–800k. Either cap the batch at 5 or confirm the proxy accepts > 1M (S6 live).
 
 ## Verified facts (source → value)
 | Item | Brief said | Verified | Source |

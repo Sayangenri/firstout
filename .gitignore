@@ -26,3 +26,6 @@ build/
 .DS_Store
 .vscode/
 .idea/
+
+# Spike vendored deps (re-create with commands in spike/PLAN.md)
+spike/lib/
