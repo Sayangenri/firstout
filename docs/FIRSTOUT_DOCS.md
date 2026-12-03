@@ -3,6 +3,8 @@
 > **Get your deposit out of a frozen lending pool the second money comes back.**
 > Built on Reactive Network (Omni) for the Reactive Omni Buildathon, track *Every Second Counts*.
 
+> **As built (v2, Dec 2026):** live on Base Sepolia + Reactive Lasna. 24/24 live loops delivered, latency p50 1 s / p95 2 s (block timestamps). Addresses: [`deployments/`](../deployments). Evidence: [EVIDENCE.md](../EVIDENCE.md). Internals: [ARCHITECTURE.md](ARCHITECTURE.md). Threats: [SECURITY.md](SECURITY.md). Notes marked *As built* below record where the implementation refines this document.
+
 ---
 
 ## 1. Summary
@@ -79,6 +81,9 @@ No bot. No server in the execution path. Non-custodial.
 | **Amount** | Exit all, a percentage, or a fixed maximum | "up to 1,000 USDC" |
 | **Minimum chunk** | Don't act for tiny refills (saves gas) | ≥ 50 USDC |
 | **Active for** | Arming expires automatically | 30 days |
+| **Cooldown** (also in the UI) | Minimum time between this agent's exits | 0 min |
+
+*As built:* the threshold is checked on Base **after** the refill lands, using `1 − underlying.balanceOf(aToken) / aToken.totalSupply()`. A refill that's large relative to the pool can drop utilization below a high threshold, and then agents skip (the pool is no longer frozen). The UI defaults to 90%. PERCENT means a percentage of the aToken balance **when the rules were set**. FIXED is a **total** maximum under the current rules. `setRules` and `rearm` reset that counter.
 
 ### Fixed safety rules (users can't change these)
 - Funds can **only** go to the agent's `owner`, set at deploy and immutable.
@@ -187,7 +192,7 @@ sequenceDiagram
 - Emits `AgentArmed(agent, owner, pool, asset, minChunk, expiry)`, `AgentUpdated(...)` and `AgentDisarmed(agent)`. The Reactive contract keeps its registry from these.
 
 **`ExitAgent`** (per user, non-upgradeable)
-- Immutable: `owner`, `pool`, `asset`, `aToken`, `router`.
+- Set once in `initialize()` (clones can't use Solidity immutables) and never changeable: `owner`, `pool`, `asset`, `aToken`, `router`, `factory`.
 - `Rules`: `utilizationThresholdBps`, `amountMode` (ALL / PERCENT / FIXED), `amountValue`, `minChunk`, `expiry`, `cooldown`.
 - `exit(uint256 originBlock, bytes32 originTx)`, **only callable by the router**:
   1. If disarmed, expired, in cooldown, or utilization < threshold → emit `Skipped(reason)` and **return (don't revert)**.
@@ -197,12 +202,14 @@ sequenceDiagram
   5. `aToken.transferFrom(owner, this, amount)`, then `pool.withdraw(asset, amount, owner)`.
   6. Update the exited total and the last-exit timestamp; emit `Exited(owner, amount, originBlock, originTx, block.number, block.timestamp)`.
 - Owner functions: `setRules`, `disarm`, `rearm`. Each emits an event through the factory so the Reactive registry updates.
-- Rescue: `sweep()` returns any stray aTokens or USDC held by the agent **to the owner only**.
+- Rescue: `sweep(token)` returns any stray balance held by the agent **to the owner only**. Anyone may call it, since the destination is fixed.
+- *As built:* `exit` returns the exited amount. `Skipped(reason, originTx)` also carries the origin tx so the indexer can correlate it. Reasons: Disarmed, Expired, Cooldown, BelowThreshold, BelowMinChunk. The guard is `ReentrancyGuardTransient`. Storage is packed to cut callback gas (1.26M → 1.03M for 10 agents).
 
 **`FirstOutRouter`** (callback receiver)
 - `execute(address rvmId, address[] agents, uint256 originBlock, bytes32 originTx)`:
   - Requires `msg.sender == callbackProxy` and `rvmId == authorizedReactive` (via the Reactive library's callback base contract if available).
-  - Loops agents with `try/catch` and emits `ExitAttempt(agent, success)`.
+  - Only agents created by the factory are called (`factory.isAgent`); others get `ExitAttempt(false, NotFactoryAgent)`.
+  - Loops agents with `try/catch` and emits `ExitAttempt(agent, success, reason, originTx, exited)`, after one `Batch(originTx, originBlock, n)`.
 - It is funded for callback gas through the proxy's deposit mechanism.
 
 ### 7.2 Reactive Lasna
@@ -219,7 +226,11 @@ sequenceDiagram
     - request **one** callback to `FirstOutRouter.execute(address(0), agents, log.block_number, log.tx_hash)`. The first address argument is replaced by the network with the Reactive contract identity;
     - emit `Dispatched(originTx, agentCount)` for the dashboard.
   - **Never revert** inside `react()`. Ignore unknown logs and dedupe by (tx hash, log index).
-- The callback gas limit is about 500k–800k (requests under 100k are ignored).
+- *As built:* the callback gas limit is **1,500,000** by default (owner-settable, minimum 200k).
+  - Measured: `Router.execute` for 10 cold agents uses ≈1.03M, and the proxy withholds ≈155k before calling the target. The 500k–800k estimate above only fits about 4–5 agents.
+  - Fees are charged on gas used, so the generous limit costs nothing extra. Requests under 100k are ignored.
+- *As built:* agents are selected **round-robin**, so a different agent leads each batch. The cursor also rotates when every agent fits in one batch: v1 lacked this, and one lender took 24/24 refills; v2 split 12/12. At most 100 registry entries are scanned per reaction (Lasna's reactive gas cap is 900k).
+- *As built:* logs are decoded from raw 32-byte words, because `abi.decode` into `bool`/`address` reverts on dirty bits and a fuzz test caught exactly that. Owner functions: `setRouter`, `setBatchCap` (1–20), `setCallbackGasLimit`, `setPaused`, `withdrawFunds`. `coverDebt()` is public.
 
 ---
 
@@ -240,6 +251,7 @@ sequenceDiagram
 - It's a race. FirstOut doesn't create liquidity, and many armed agents compete for the same refill.
 - The demo pool simplifies borrowing and doesn't accrue interest. The ExitAgent and Reactive logic depend only on the Aave V3 interface.
 - Testnet only for the hackathon.
+- *As built:* anyone can create agents, and each registry event costs the Reactive contract one reaction. A spammer with many wallets could drain its lREACT budget. Production fix: an arming fee or a minimum stake (see [SECURITY.md](SECURITY.md)).
 
 ---
 
@@ -255,14 +267,18 @@ sequenceDiagram
 | Freeze pool | Demo borrower borrows all available cash → 100% utilization |
 | Try normal withdraw | The user's direct `withdraw` fails, and the failed tx is shown |
 | Repay $X | Demo borrower repays → the full FirstOut loop runs |
-| Race mode | A second wallet tries a manual withdraw at the same time |
+| Race mode | After the repay, a manual lender (the demo server wallet, which also has daUSDC supplied) tries a normal withdraw of the same amount after N ms (default 3,000). Its transaction uses a fixed gas limit, so a loss is mined and visible |
 | Reset | Repay everything; the pool is back to normal |
 
 **Live timeline per exit:** Repay tx (Base) → `react()` tx (Lasna) → Router callback tx (Base) → USDC received. Each step has a timestamp and explorer link.
 
 **Latency:** `callback block timestamp − origin block timestamp`, reported as p50/p95 over 20+ runs.
 
+*As built:* Base Sepolia blocks are 200 ms but timestamps are whole seconds, so EVIDENCE.md also reports block count × 0.2 s. Result over 24 runs: **p50 1 s / p95 2 s** (timestamps) and **p50 1.0 s / p95 1.4 s** (blocks).
+
 **Bonus:** one exit against the **real Aave V3 pool on Base Sepolia**, if its USDC reserve can be pushed to 100% with faucet collateral.
+
+*As built: no-go.* The reserve holds ~$64.6M of cash at ~10% utilization with no borrow cap. Freezing it would need about $78M of collateral, which faucets can't provide (spike S7). ExitAgent depends only on the Aave V3 interface, and DemoPool's selectors and topics are checked against the live Aave pool.
 
 ---
 
@@ -273,7 +289,7 @@ sequenceDiagram
   - Reactive Lasna (chain ID 5318007)
   - Base Sepolia (84532)
   - optional Unichain Sepolia (1301)
-- **Off-chain:** a TypeScript indexer/API (viem), and a Next.js or Vite web app with wagmi/viem.
+- **Off-chain:** a TypeScript indexer/API (viem) and demo server (Hono) in `server/`, and a **Vite** + React web app with wagmi/viem in `web/`.
 - **Debugging:** Reactive MCP (`get_rc_health`, `trace_reactive_tx`, `validate_subscription`).
 
 ---

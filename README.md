@@ -1,24 +1,240 @@
-# FirstOut
+# 🚪 FirstOut
 
 [![CI](https://github.com/Sayangenri/firstout/actions/workflows/ci.yml/badge.svg)](https://github.com/Sayangenri/firstout/actions/workflows/ci.yml)
+![Tests](https://img.shields.io/badge/forge%20tests-86%20passing-brightgreen)
+![Coverage](https://img.shields.io/badge/line%20coverage-100%25-brightgreen)
+![Network](https://img.shields.io/badge/testnet-Base%20Sepolia%20%2B%20Reactive%20Lasna-yellow)
 
-> **Get your deposit out of a frozen lending pool the second money comes back.**
-> Built on Reactive Network (Omni) for the Reactive Omni Buildathon, track *Every Second Counts*. Testnet only (Reactive Lasna + Base Sepolia).
+**Get your deposit out of a frozen lending pool the second money comes back.** When an Aave-style pool hits 100% utilization, a Reactive contract watches for returning cash and, about 1 second later, withdraws armed lenders' funds **straight to their own wallets**. No bot, no server in the path, never custodial.
 
-🚧 **Work in progress.** The full README (proof row, latency numbers, architecture, honest limits) lands in Phase 5. For now:
+*Reactive Omni Buildathon · track **Every Second Counts** · testnet only.*
 
-- Product documentation: [docs/FIRSTOUT_DOCS.md](docs/FIRSTOUT_DOCS.md)
-- Build log and decisions: [PROGRESS.md](PROGRESS.md)
-- Feasibility spike with live Base Sepolia ↔ Lasna transactions: [spike/RESULTS.md](spike/RESULTS.md)
+### Proof: one full loop, three transactions
 
-## Run the tests
+| ① Origin: borrower repays 363 dUSDC into the frozen pool | ② Reactive: `react()` requests one callback | ③ Callback: Router → ExitAgent → 363 dUSDC to the lender |
+|---|---|---|
+| Base Sepolia [`0x23458166…0823`](https://sepolia.basescan.org/tx/0x23458166ef26bc458a540ee4f4b7b83aed20440146c9be42a6d8cb10c8500823) | Reactive Lasna [`0x94c73591…f5cf`](https://lasna.reactscan.net/tx/0x94c7359105b062ad43a82685e4879b37cc879abbcb62a6827439c45b8924f5cf) | Base Sepolia [`0xe029e109…ad22`](https://sepolia.basescan.org/tx/0xe029e109bfb19cf64a82d2f1497720bbba3712a9454713adee95a9fb5957ad22) |
+
+### Measured latency over the full loop (24/24 live runs delivered)
+
+| | p50 | p95 | max |
+|---|---|---|---|
+| Origin block → callback block, **block timestamps** | **1 s** | **2 s** | 2 s |
+| Origin block → callback block, **block count × 0.2 s** | **1.0 s** | **1.4 s** | 1.4 s |
+
+Every run, with explorer links, is in **[EVIDENCE.md](EVIDENCE.md)**. **[▶ Try the demo](#run-it-locally)** (local), or verify a loop yourself in 2 minutes ([how](#verify-a-loop-yourself)).
+
+---
+
+## Contents
+
+[The problem](#the-problem) · [What FirstOut does](#what-firstout-does) · [How it works](#how-it-works) · [Why Reactive](#why-reactive) · [Contracts and addresses](#contracts-and-addresses) · [User rules](#user-rules) · [Security model](#security-model) · [Honest limits](#honest-limits) · [Run it locally](#run-it-locally) · [Verify a loop yourself](#verify-a-loop-yourself) · [Tests](#tests) · [Repository layout](#repository-layout) · [Credits](#credits)
+
+## The problem
+
+When a lending pool reaches **100% utilization**, every dollar lenders deposited has been borrowed out, and lenders **can't withdraw**. Each time a borrower repays, a little cash returns, and the **fastest wallet takes it**, usually within seconds. Big players run private bots. Normal users refresh the app and lose.
+
+| Incident | What happened | Source |
+|---|---|---|
+| **USD1 / Dolomite, Nov 2026** | Lender deposits of $105.41M against $0.60 of available cash. World Liberty repaid $26M in ten payments, and nearly all of each was gone within a minute. One 2.1M refill was taken in **24 seconds**. One wallet captured $23.2M. | [Bitquery investigation](https://www.bitquery.io/investigations/usd1-dolomite-pool-stuck-lenders) |
+| **Aave / KelpDAO, Apr 2026** | Unbacked rsETH borrowed WETH, and Aave WETH reserves on Ethereum, Arbitrum, Base, Linea and Mantle hit **100% utilization**. | [stablecoinbeat](https://stablecoinbeat.com/insights/kelp-dao-aave-bad-debt-stablecoin-liquidity/) |
+| **Stream Finance xUSD, Nov 2025** | A $93M loss and ~$285M exposure across Morpho/Euler/Silo vaults. Depositors with strong monitoring got out early. | [The Defiant](https://thedefiant.io/news/defi/how-stream-finance-s-collapse-exposed-defi-s-looping-yield-bubble) |
+
+The pattern: a pool freezes → small refills arrive → bots take them in seconds → retail is last.
+
+## What FirstOut does
+
+1. A lender keeps lending as usual and holds aUSDC **in their own wallet**.
+2. They **arm FirstOut** once: they create their personal `ExitAgent` (a minimal clone), approve their aUSDC to it, and set a few rules.
+3. When cash returns to the frozen pool (`Repay` or `Supply` on the watched reserve), **`FirstOutReactive` on Reactive Lasna** sees the event and sends **one callback** to `FirstOutRouter` on Base Sepolia.
+4. The Router calls each armed agent. Each agent pulls the owner's approved aUSDC and calls `pool.withdraw(asset, amount, owner)`, so **the USDC lands in the lender's wallet in that same transaction**.
+
+FirstOut never holds user funds (the "Option B" design). It's for **lenders only**.
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph BASE[Base Sepolia]
+    POOL[DemoPool<br/>Aave V3 interface]
+    FAC[ExitAgentFactory]
+    RT[FirstOutRouter<br/>callback receiver]
+    AG[ExitAgent clones<br/>one per lender]
+    PX[Reactive callback proxy]
+  end
+  subgraph LASNA[Reactive Lasna]
+    RC[FirstOutReactive<br/>subscriptions · registry · react]
+  end
+  POOL -- Repay / Supply<br/>topic1 = USDC --> RC
+  FAC -- AgentArmed / Updated / Disarmed --> RC
+  RC -- requestCallbackV_1_0<br/>Router.execute(0, agents, block, tx) --> PX
+  PX -- execute(rvmId = RC, …) --> RT
+  RT -- exit(originBlock, originTx) --> AG
+  AG -- transferFrom aUSDC, withdraw --> POOL
+  POOL -- USDC --> U[Lender wallet]
+```
+
+```mermaid
+sequenceDiagram
+  participant B as Borrower
+  participant P as DemoPool (Base)
+  participant R as FirstOutReactive (Lasna)
+  participant X as Callback proxy (Base)
+  participant T as FirstOutRouter (Base)
+  participant A as ExitAgent (Base)
+  participant U as Lender wallet
+  B->>P: repay(USDC, amount)
+  P-->>R: Repay log (subscription, filtered by reserve)
+  R->>R: react(): dedupe, pick active agents with minChunk ≤ amount (round-robin, cap 10)
+  R->>X: requestCallbackV_1_0(Router.execute(address(0), agents, originBlock, originTx))
+  X->>T: execute(RC address injected as first arg, …)
+  T->>A: exit(originBlock, originTx) per agent (try/catch)
+  A->>P: aUSDC.transferFrom(owner → agent), pool.withdraw(USDC, amt, owner)
+  P->>U: USDC
+```
+
+Details, including the event and topic table, callback payload format and gas numbers, are in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
+
+## Why Reactive
+
+- **No keeper, bot or server in the execution path.** One on-chain contract on Reactive Lasna subscribes to the pool's events, keeps the registry of armed agents (built from the factory's events), and dispatches. Nobody has to run, fund or trust an off-chain bot.
+- **About 1 s from event to action.** Measured over the *full* loop, from the origin block to the callback block on Base Sepolia: p50 1 s, p95 2 s ([evidence](EVIDENCE.md)).
+- **One callback serves every armed lender.** The reactive contract batches agents into a single `Router.execute`. Only one contract on Base pays for callbacks, and only one contract checks the Reactive identity.
+- **Filtering happens in the network.** Repays on other reserves never reach `react()`, so they cost nothing (proven with Reactive MCP `trace_origin_event`, [spike S5](spike/RESULTS.md#s5-topic-filtering)).
+
+## Contracts and addresses
+
+Source: [`deployments/base-sepolia.json`](deployments/base-sepolia.json), [`deployments/lasna.json`](deployments/lasna.json). The Base contracts are verified on Sourcify.
+
+| Contract | Chain | Address |
+|---|---|---|
+| `DemoUSDC` (dUSDC, 6 decimals, faucet) | Base Sepolia | [`0x7cE3f2041ee161505636d584C134879A22598041`](https://sepolia.basescan.org/address/0x7cE3f2041ee161505636d584C134879A22598041) |
+| `DemoPool` (Aave V3 signatures) | Base Sepolia | [`0x894Bf5099652c33e213EF7CD941a2E597C2c135c`](https://sepolia.basescan.org/address/0x894Bf5099652c33e213EF7CD941a2E597C2c135c) |
+| `DemoAToken` (daUSDC, holds the cash) | Base Sepolia | [`0xaa3D0318CC96266c9ecc56b862FF7C657dACFc5C`](https://sepolia.basescan.org/address/0xaa3D0318CC96266c9ecc56b862FF7C657dACFc5C) |
+| `ExitAgentFactory` | Base Sepolia | [`0x20C32b1578f7b06540841F3D335A83e5Ab233Db6`](https://sepolia.basescan.org/address/0x20C32b1578f7b06540841F3D335A83e5Ab233Db6) |
+| `ExitAgent` (implementation) | Base Sepolia | [`0xa555b0716B9332369498D169186a2E101e3599eE`](https://sepolia.basescan.org/address/0xa555b0716B9332369498D169186a2E101e3599eE) |
+| `FirstOutRouter` | Base Sepolia | [`0xcA9117b4eEc3bd5104D1a316E628D15Bfa715117`](https://sepolia.basescan.org/address/0xcA9117b4eEc3bd5104D1a316E628D15Bfa715117) |
+| `FirstOutReactive` | Reactive Lasna | [`0xBa0380bDfA30e980De4f58630DBAdF2C3f785eF4`](https://lasna.reactscan.net/address/0xBa0380bDfA30e980De4f58630DBAdF2C3f785eF4) |
+| Reactive callback proxy (official, Omni) | Base Sepolia | [`0x476F44b11F5C942c58f4c8E3d0300E5710743585`](https://sepolia.basescan.org/address/0x476F44b11F5C942c58f4c8E3d0300E5710743585) |
+| Reactive system contract | Reactive Lasna | `0x8888888888888888888888888888888888888888` |
+
+The first deployment (v1) is archived in [`deployments/v1/`](deployments/v1/). It's paused and its agents are disarmed. It revealed a fairness bug that was then fixed (see [EVIDENCE.md](EVIDENCE.md#fairness-between-lenders)).
+
+## User rules
+
+| Rule | Meaning | Default in the UI |
+|---|---|---|
+| **Utilization threshold** | Act only while the pool is in crisis: utilization ≥ threshold, measured on Base **after** the refill lands | 90% |
+| **Amount** | `ALL`, `PERCENT` of the position when the rules were set, or a `FIXED` total maximum | All |
+| **Minimum chunk** | Ignore refills smaller than this. The Reactive contract also uses it to pick agents | 1 dUSDC |
+| **Active for** | Arming expires automatically | 30 days |
+| **Cooldown** | Minimum time between this agent's exits | 0 |
+
+Fixed safety rules that users can't change:
+- funds go only to the agent's `owner`;
+- only the Router can call `exit()`;
+- the Router only accepts the official proxy carrying our Reactive contract's identity;
+- no upgradeability and no admin.
+
+## Security model
+
+Full threat table, invariants and limits: **[docs/SECURITY.md](docs/SECURITY.md)**. In short:
+
+- **Non-custodial.** aUSDC stays in the lender's wallet. The agent pulls exactly `min(cash, balance, allowance, rule remaining)` and withdraws **to the owner**, in the same transaction.
+- **Two-step authentication on the callback.** `onlyServiceProvider` checks that the caller is the official callback proxy. `onlyCallbackSender(rvmId)` checks that the network-injected address is our `FirstOutReactive`. The Router also only calls agents created by our factory.
+- **Never revert for policy.** Agents emit `Skipped(reason)` and return. `react()` never reverts: it ignores unknown, duplicate and malformed logs, decodes raw words, and wraps the callback request in try/catch.
+- **Tested:** 86 Foundry tests (unit, fuzz at 1k–5k runs, and 4 invariants including "value only reaches the owner" and "agent holds nothing"). Line coverage is 100%.
+
+## Honest limits
+
+- **It's a race.** FirstOut doesn't create liquidity. It gives small lenders the speed whales already have. Many armed agents compete for the same refill, and a bot in the *same block* as the repay can still win. [Race mode](#run-it-locally) shows both outcomes.
+- **Demo pool simplifications.** `DemoPool` has Aave V3's exact function and event signatures (a parity test checks them against selectors and topics read from the live Aave V3 pool on Base Sepolia). But **borrowing has no collateral** (only a `DEMO_BORROWER` role may borrow) and there's **no interest**. `ExitAgent` and `FirstOutReactive` depend only on the Aave V3 interface.
+- **No real-Aave run.** The real Aave V3 USDC reserve on Base Sepolia holds ~$64.6M of cash at ~10% utilization, with no borrow cap. Freezing it would take about $78M of collateral, which faucets can't provide ([spike S7](spike/RESULTS.md#s7-real-aave-v3-on-base-sepolia-read-only)). `ExitAgent` computes utilization as `1 − underlying.balanceOf(aToken) / aToken.totalSupply()` and calls only `IPool.withdraw`, so it works unchanged on real Aave.
+- **Threshold timing.** Utilization is checked after the refill arrives. A refill that's large relative to the pool can drop utilization below a high threshold, and then agents skip. That's intended: if the pool isn't in crisis, lenders can withdraw themselves.
+- **Lenders only.** aTokens used as collateral can't be moved, so borrowers can't use FirstOut.
+- **Testnet only.** Base Sepolia and Reactive Lasna. Demo tokens have no value.
+
+## Run it locally
+
+Requirements: [Foundry](https://getfoundry.sh), Node ≥ 22, pnpm.
 
 ```bash
-git clone --recurse-submodules https://github.com/Sayangenri/firstout
-cd firstout
-forge test
+git clone --recurse-submodules https://github.com/Sayangenri/firstout && cd firstout
+pnpm install
+forge test                       # 86 tests: unit, fuzz, invariants, local end-to-end
 ```
+
+Run the web app and demo server against the **already deployed** testnet contracts:
+
+```bash
+cp .env.example .env             # set DEMO_BORROWER_PRIVATE_KEY (a testnet key holding the DEMO_BORROWER role)
+pnpm --dir web build
+pnpm server                      # http://localhost:8787 (web app + API)
+```
+
+Open http://localhost:8787 with MetaMask on **Base Sepolia**:
+1. **Demo** → *Get 10,000 test USDC* → *Supply*.
+2. **Arm** → create your agent → approve → set rules.
+3. **Demo** → *Freeze pool* → *Try a normal withdraw*: it fails on-chain.
+4. *Repay $X*: watch the live timeline, Base → Lasna → Base, with the dUSDC landing in your wallet about 1–2 s later.
+5. *Race mode*: a manual withdraw after N ms competes with FirstOut.
+
+To deploy your own copy, use `script/Deploy.s.sol` (DeployBase → DeployReactive → DeployRouter → WireReactive), then run `pnpm seed`, `pnpm live-loop 20` and `pnpm health`. See [PROGRESS.md](PROGRESS.md) for the exact sequence.
+
+> Server-side keys never reach the browser. `scripts/check-bundle.sh` greps the built bundle for every key in `.env` and for secret variable names, and CI runs it on every push.
+
+## Verify a loop yourself
+
+1. Open any run in [EVIDENCE.md](EVIDENCE.md), e.g. run #4.
+2. **Origin** ([Base tx](https://sepolia.basescan.org/tx/0x23458166ef26bc458a540ee4f4b7b83aed20440146c9be42a6d8cb10c8500823)), Logs tab: `DemoPool` emitted `Repay(reserve = dUSDC, …, amount = 363000000)`. Note the block number and timestamp.
+3. **Reactive** ([Lasna tx](https://lasna.reactscan.net/tx/0x94c7359105b062ad43a82685e4879b37cc879abbcb62a6827439c45b8924f5cf)): `FirstOutReactive` emitted `Dispatched(originTx = <the origin hash>, agentCount = 2, amount = 363000000, requested = true)`.
+4. **Callback** ([Base tx](https://sepolia.basescan.org/tx/0xe029e109bfb19cf64a82d2f1497720bbba3712a9454713adee95a9fb5957ad22)): sent through the callback proxy `0x476F…3585`. It emits `Batch(originTx)`, `ExitAttempt(agent, success = true, …)`, `ExitAgent.Exited(owner, 363000000, originBlock, originTx, …)`, and a dUSDC `Transfer` from the aToken to the **owner**.
+5. Latency = callback block timestamp − origin block timestamp.
+
+Or ask the [Reactive MCP](https://mcp.rnk.dev/mcp): `trace_origin_event(originChainId = 84532, txHash = <origin>, rc = 0xBa0380bD…5eF4, network = lasna)`.
+
+## Tests
+
+| Suite | What it covers |
+|---|---|
+| `test/DemoPool.t.sol` (20) | Supply/withdraw/borrow/repay; withdraw reverts at 100%; `DEMO_BORROWER` only; **Aave V3 selector and topic parity**; fuzzed accounting |
+| `test/ExitAgent.t.sol` (25) | Every `Skipped` reason; ALL/PERCENT/FIXED; caps by cash, balance, allowance and rule; funds only to owner; router-only; sweep; reentrancy; fuzz "amount = min of caps" |
+| `test/RouterFactory.t.sol` (12) | Wrong sender and wrong rvmId rejected; non-factory agents skipped; a failing agent doesn't block others; one agent per (owner, pool, asset) |
+| `test/FirstOutReactive.t.sol` (19) | Subscriptions; registry; payload; minChunk/expiry selection; batch cap; **round-robin rotation**; dedupe; pause; 3 "never revert" fuzzers |
+| `test/invariant/` (4 invariants) | Value only to owner · exited ≤ deposits · agents hold nothing · pool accounting |
+| `test/E2E.t.sol`, `test/GasProbe.t.sol`, `test/Misc.t.sol` (9) | Local origin → `react()` → router → agent → USDC to owner; cold-storage gas at 1/5/10 agents |
+| `server/src/*.test.ts`, `scripts/lib/*.test.ts` | Rate limiter, mutex, latency statistics |
+
+CI ([workflow](.github/workflows/ci.yml)) runs fmt, build, `forge test` (5,000 fuzz runs), coverage, TS typecheck and tests, the web build and the bundle secret check.
+
+## Repository layout
+
+```
+contracts/base/          DemoUSDC, DemoAToken, DemoPool, ExitAgent, ExitAgentFactory, FirstOutRouter, interfaces
+contracts/reactive/      FirstOutReactive (Lasna)
+test/                    Foundry unit, fuzz, invariant, E2E and gas tests (+ Omni mock system contract)
+script/Deploy.s.sol      Deployment steps for Base Sepolia and Lasna
+scripts/                 health.ts, seed-demo.ts, live-loop.ts, check-bundle.sh
+server/                  Demo server (borrower actions, rate limits, read-only indexer API)
+web/                     Web app (Vite + React + wagmi/viem)
+shared/abi.ts            ABIs shared by scripts, server and web
+deployments/             Addresses (v2 current, v1 archived)
+evidence/                Raw live-run data (runs.jsonl)
+spike/                   Phase 0 feasibility spike and its results
+docs/                    FIRSTOUT_DOCS.md, ARCHITECTURE.md, SECURITY.md
+```
+
+## Credits
+
+Built during the Reactive Omni Buildathon. These libraries are used as dependencies only:
+
+- [reactive-lib-omni](https://github.com/Reactive-Network/reactive-lib-omni) `v0.1.0` (`3ade0dc`): `AbstractReactive`, `AbstractCallback`, `ISystemContract`
+- [OpenZeppelin Contracts](https://github.com/OpenZeppelin/openzeppelin-contracts) `v5.1.0`: ERC20, SafeERC20, AccessControl, Clones, ReentrancyGuardTransient
+- [forge-std](https://github.com/foundry-rs/forge-std) `v1.9.7`; [Foundry](https://getfoundry.sh)
+- [viem](https://viem.sh), [wagmi](https://wagmi.sh), [TanStack Query](https://tanstack.com/query), [React](https://react.dev), [React Router](https://reactrouter.com), [Vite](https://vite.dev), [Hono](https://hono.dev), [tsx](https://tsx.is)
+- Aave V3 event and function signatures from [aave-v3-core](https://github.com/aave/aave-v3-core). Base Sepolia addresses from [bgd-labs/aave-address-book](https://github.com/bgd-labs/aave-address-book).
+- Reactive docs, the [Reactive MCP](https://mcp.rnk.dev/mcp) (`check_rc_source`, `trace_origin_event`, `get_rc_health`), and patterns from [reactive-smart-contract-demos](https://github.com/Reactive-Network/reactive-smart-contract-demos), ported to Omni.
 
 ## License
 
-MIT
+[MIT](LICENSE)

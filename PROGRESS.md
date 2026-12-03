@@ -26,7 +26,7 @@
   - **Bug found by fuzzing and fixed:** `react()` could revert on right-length logs with dirty words, because `abi.decode` into bool/address/uint64 reverts. It now decodes raw uint256 words. The regression test `testFuzz_dirtyWordsNeverRevert` fails on the old code and passes on the new.
   - CI workflow (`.github/workflows/ci.yml`) is written: fmt check, build with sizes, tests in the ci profile, and a coverage summary plus lcov artifact.
 
-## In progress
+## Earlier gate notes
 - Phase 2 gate, remaining items:
   - (a) ✅ The public repo https://github.com/Sayangenri/firstout was created 2026-12-03. The first CI run passed every step: fmt, build, tests with 5,000 fuzz runs and invariants, and coverage (run 47105128995).
   - (b) ✅ Live-loop evidence: 24 runs on v2, all delivered (see below and EVIDENCE.md).
@@ -67,6 +67,30 @@
     - Evidence page OK; 0 console errors; mobile layout OK.
     - **Not checkable here:** wallet-signed flows (faucet, supply, arm wizard, normal withdraw), because the built-in browser has no injected wallet. The same contract calls are exercised on-chain by `scripts/seed-demo.ts`, and the owner should click through them once with MetaMask.
   - `scripts/check-bundle.sh` PASSED: none of the 3 private keys and no secret env names are in `web/dist`, and `web/src` uses no `VITE_`/`NEXT_PUBLIC_`. CI runs it, plus the server tests and the web build.
+- 2026-12-03: **Phase 5: documentation.**
+  - README: pitch, 3-tx proof row, p50/p95 table, CI and test badges, problem and sources, Mermaid diagrams, why Reactive, addresses, user rules, security summary, honest limits, run locally, verify a loop yourself, tests, layout, credits.
+  - `docs/ARCHITECTURE.md`: components, deployment order, subscriptions, full event and topic table, `react()` logic, callback payload, gas numbers, timing.
+  - `docs/SECURITY.md`: 18 threats with defences and tests, invariants, privileged roles, known limits.
+  - `docs/FIRSTOUT_DOCS.md` synced with "As built" notes: threshold timing, callback gas 1.5M, round-robin, raw decoding, race mode, real-Aave no-go, Vite + Hono, registry spam.
+
+## Definition of done (brief §9)
+- [x] Phase 0 spike results recorded and reported (S1–S7): `spike/RESULTS.md`
+- [x] DemoUSDC, DemoAToken and DemoPool with an Aave V3-identical interface; the parity test passes against selectors and topics from the live Aave pool
+- [x] ExitAgent, ExitAgentFactory, FirstOutRouter (Base Sepolia) and FirstOutReactive (Lasna) deployed and funded (v2); `pnpm health` reports HEALTHY
+- [x] Unit, fuzz, invariant and local end-to-end tests pass in CI (86 Foundry tests, 100% line coverage)
+- [x] 24 live loops with origin, reactive and callback hashes, and p50/p95 latency, in EVIDENCE.md
+- [~] Web app with arm wizard, rules, position page, demo room, live timeline and evidence page. The server-driven demo was verified end to end in the browser (Repay and Race, live timeline, 0 console errors). **Still to do:** the owner clicks through the wallet-signed flows (faucet, supply, arm, normal withdraw) with MetaMask, because the built-in browser has no wallet
+- [x] Demo server with server-only keys and rate limits; bundle checked for secrets (CI)
+- [x] README, ARCHITECTURE, SECURITY, EVIDENCE, PROGRESS and LICENSE written; FIRSTOUT_DOCS synced
+- [x] Honest-limits section present (race, demo simplifications, testnet, lenders only)
+
+## Remaining before submission (owner)
+- Test the wallet flows in the web app with MetaMask on Base Sepolia (`pnpm server`, then http://localhost:8787).
+- Top up lREACT (~0.03 Base Sepolia ETH → faucet) before recording, because the Reactive contract has ~20 reactions left.
+- Record the < 3-minute demo video.
+- Submit on DoraHacks: the repo link, addresses (README), the 3-tx proof row and the video. Deadline: 2026-12-05 20:00 UTC.
+- Optional: deploy the web app and demo server publicly (only on your go-ahead).
+
 - **Budget after Phase 3:**
   - Deployer: ~0.06 lREACT and ~0.0019 Base ETH.
   - v2 Reactive contract: ~0.5 lREACT reserves plus 0.15 balance, about 20–40 reactions.
