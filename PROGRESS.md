@@ -9,14 +9,15 @@
 - 2026-12-03: Added `docs/FIRSTOUT_DOCS.md` (provided by the owner).
 - 2026-12-03: **S1 PASS** (9/9 local tests, MCP `check_rc_source` OK), **S2 PASS**, **S7 NO-GO**. S6 has local numbers. See `spike/RESULTS.md`.
 
+- 2026-12-03: **Phase 0 gate: S1–S6 PASS, S7 NO-GO.** Ran 10 live loops (latency p50 1 s / max 2 s by timestamp, ≈1.3 s by block count) and proved topic filtering. Callback gas is sized at 1.5M for 10 agents. See `spike/RESULTS.md`.
+
 ## In progress
-- Phase 0: S3–S6 live, waiting on funding.
+- Waiting for the owner's review of `spike/RESULTS.md` (phase gate) before Phase 1.
 
-## Blocked / needs owner
-- The deployer wallet `0x4D43d4ABB2a45e8B0ec8eaaCA452E2a526Ef3e16` (generated 2026-12-03, testnet-only, key only in git-ignored `.env`) needs **≥ 0.6 Base Sepolia ETH** for S3 and S4. It holds 0.01 ETH as of S1.
-
-## Open question
-- Callback gas: a batch of 10 agents needs ≈ 1.15M gas (S6 local), but the docs suggest 500–800k. Either cap the batch at 5 or confirm the proxy accepts > 1M (S6 live).
+## Budget
+- Deployer `0x4D43d4ABB2a45e8B0ec8eaaCA452E2a526Ef3e16` (testnet-only, key only in git-ignored `.env`).
+- After the spike: ~0.004 Base Sepolia ETH and 2.88 lREACT in the wallet; the spike Reactive contract holds 0.29 lREACT.
+- Measured costs: ~0.012 lREACT per reaction; Base callbacks ≈ 1.5e-6 ETH each.
 
 ## Verified facts (source → value)
 | Item | Brief said | Verified | Source |
@@ -42,4 +43,7 @@
 - **D1: Own mock system contract for tests.** `reactive-test-lib` targets the legacy API. Phase 2 will etch a small mock at `0x8888…` that records `subscribe`/`requestCallbackV_1_0` and calls `react()` as the system contract.
 - **D2: Real Aave bonus (S7) is no-go (provisional).** The live USDC reserve has ~64.6M USDC cash, 71.8M supplied and ~10% utilization, with no borrow cap. Freezing it would need roughly $78M of collateral at 82.5% LTV, which faucets can't provide. We'll show that ExitAgent depends only on the Aave interface instead.
 - **D3: Router gets two guards.** `onlyServiceProvider` (proxy) plus `onlyCallbackSender(rvmId)`, as the docs require.
+- **D5: Callback gas limit defaults to 1.5M with batch cap 10 (both owner-settable).** Live measurement shows ~112k per agent cold, plus 130k proxy overhead and ~25k intrinsic. The fee is charged on gas used, so a generous limit is free. The docs' 500–800k only covers about 5 agents; FIRSTOUT_DOCS will be synced.
+- **D6: The indexer correlates callbacks through our own destination events** (`originTx` in `ExitAttempt`/`Exited`). On Lasna, `getCallbacks()` returns empty.
+- **D7: Latency is reported two ways.** Block-timestamp delta (whole seconds, as the brief asks) plus block-count × 0.2 s for sub-second resolution.
 - **D4: Timestamps, not block counts.** Base Sepolia has 200 ms blocks, so cooldowns and expiry use `block.timestamp`, per the buildathon rules.
