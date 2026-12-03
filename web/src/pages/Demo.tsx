@@ -55,7 +55,6 @@ export function Demo() {
 
   return (
     <>
-      <p className="kicker">Demo · Base Sepolia × Reactive Lasna</p>
       <h1>Freeze a pool. Watch your exit.</h1>
       <p className="lead">
         Lend, arm FirstOut, freeze the pool and watch your own withdraw fail. Then repay and follow the refill across
