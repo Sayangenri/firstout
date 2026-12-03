@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.29;
 
-import { ISystemContract } from "@reactive/src/interfaces/ISystemContract.sol";
-import { IReactive } from "@reactive/src/interfaces/IReactive.sol";
-import { AbstractReactive } from "@reactive/src/base/AbstractReactive.sol";
+import {ISystemContract} from "@reactive/src/interfaces/ISystemContract.sol";
+import {IReactive} from "@reactive/src/interfaces/IReactive.sol";
+import {AbstractReactive} from "@reactive/src/base/AbstractReactive.sol";
 
 /// @title FirstOutReactive (Reactive Lasna)
 /// @notice Watches an Aave-style pool's Repay/Supply events for one reserve (cash returning to a frozen pool)
@@ -134,10 +134,11 @@ contract FirstOutReactive is AbstractReactive {
             return _ignore(log_, 4);
         }
         uint256 amount;
+        // Decode raw words only: abi.decode into bool/address/uint64 reverts on dirty bits, and react() must not.
         if (log_.topic0 == REPAY_TOPIC0) {
-            (amount,) = abi.decode(log_.data, (uint256, bool)); // data = (amount, useATokens)
+            (amount,) = abi.decode(log_.data, (uint256, uint256)); // data = (amount, useATokens)
         } else if (log_.topic0 == SUPPLY_TOPIC0) {
-            (, amount) = abi.decode(log_.data, (address, uint256)); // data = (user, amount)
+            (, amount) = abi.decode(log_.data, (uint256, uint256)); // data = (user, amount)
         } else {
             return _ignore(log_, 5);
         }
@@ -159,7 +160,7 @@ contract FirstOutReactive is AbstractReactive {
             })
         ) {
             requested = true;
-        } catch { }
+        } catch {}
         emit Dispatched(log_.txHash, selected.length, amount, requested);
     }
 
@@ -170,14 +171,14 @@ contract FirstOutReactive is AbstractReactive {
             if (log_.opCode != 4 || log_.data.length != 96 || log_.topic3 != uint256(uint160(pool))) {
                 return _ignore(log_, 7);
             }
-            (address asset, uint256 minChunk, uint64 expiry) = abi.decode(log_.data, (address, uint256, uint64));
-            if (asset != reserve) return _ignore(log_, 8);
-            _upsert(agent, minChunk, expiry, true);
+            (uint256 asset, uint256 minChunk, uint256 expiry) = abi.decode(log_.data, (uint256, uint256, uint256));
+            if (asset != uint256(uint160(reserve))) return _ignore(log_, 8);
+            _upsert(agent, minChunk, _toU64(expiry), true);
         } else if (log_.topic0 == UPDATED_TOPIC0) {
             // topics: agent ; data: (minChunk, expiry, active). Only for agents we already track.
             if (log_.opCode != 2 || log_.data.length != 96 || !agentInfo[agent].known) return _ignore(log_, 9);
-            (uint256 minChunk, uint64 expiry, bool active) = abi.decode(log_.data, (uint256, uint64, bool));
-            _upsert(agent, minChunk, expiry, active);
+            (uint256 minChunk, uint256 expiry, uint256 active) = abi.decode(log_.data, (uint256, uint256, uint256));
+            _upsert(agent, minChunk, _toU64(expiry), active != 0);
         } else if (log_.topic0 == DISARMED_TOPIC0) {
             if (log_.opCode != 2 || !agentInfo[agent].known) return _ignore(log_, 10);
             Info storage info = agentInfo[agent];
@@ -247,6 +248,10 @@ contract FirstOutReactive is AbstractReactive {
     }
 
     // ------------------------------------------------------------------ internal
+
+    function _toU64(uint256 x) internal pure returns (uint64) {
+        return x > type(uint64).max ? type(uint64).max : uint64(x);
+    }
 
     function _ignore(LogRecord memory log_, uint8 code) internal {
         emit Ignored(log_.topic0, log_.txHash, code);

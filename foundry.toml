@@ -20,3 +20,7 @@ fail_on_revert = false
 
 [profile.ci.fuzz]
 runs = 5000
+
+[fmt]
+line_length = 120
+ignore = ["spike/**", "lib/**"]

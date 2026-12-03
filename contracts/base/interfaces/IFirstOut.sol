@@ -31,7 +31,12 @@ interface IExitAgent {
 
 interface IExitAgentFactory {
     event AgentArmed(
-        address indexed agent, address indexed owner, address indexed pool, address asset, uint256 minChunk, uint64 expiry
+        address indexed agent,
+        address indexed owner,
+        address indexed pool,
+        address asset,
+        uint256 minChunk,
+        uint64 expiry
     );
     event AgentUpdated(address indexed agent, uint256 minChunk, uint64 expiry, bool active);
     event AgentDisarmed(address indexed agent);

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.29;
 
-import { ERC20 } from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 
 /// @title DemoUSDC
 /// @notice Testnet-only demo stablecoin (6 decimals) with a rate-limited public faucet.
@@ -13,7 +13,7 @@ contract DemoUSDC is ERC20 {
 
     error FaucetCooldown(uint256 availableAt);
 
-    constructor() ERC20("FirstOut Demo USDC", "dUSDC") { }
+    constructor() ERC20("FirstOut Demo USDC", "dUSDC") {}
 
     function decimals() public pure override returns (uint8) {
         return 6;

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.29;
 
-import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import { SafeERC20 } from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import { ReentrancyGuardTransient } from "@openzeppelin/contracts/utils/ReentrancyGuardTransient.sol";
-import { IPoolMinimal } from "./interfaces/IPoolMinimal.sol";
-import { FirstOutTypes, IExitAgent, IExitAgentFactory } from "./interfaces/IFirstOut.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/ReentrancyGuardTransient.sol";
+import {IPoolMinimal} from "./interfaces/IPoolMinimal.sol";
+import {FirstOutTypes, IExitAgent, IExitAgentFactory} from "./interfaces/IFirstOut.sol";
 
 /// @title ExitAgent
 /// @notice A lender's personal exit agent (EIP-1167 clone). Non-upgradeable, no admin.

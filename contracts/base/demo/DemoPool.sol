@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.29;
 
-import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import { SafeERC20 } from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import { AccessControl } from "@openzeppelin/contracts/access/AccessControl.sol";
-import { IPoolMinimal } from "../interfaces/IPoolMinimal.sol";
-import { DemoAToken } from "./DemoAToken.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
+import {IPoolMinimal} from "../interfaces/IPoolMinimal.sol";
+import {DemoAToken} from "./DemoAToken.sol";
 
 /// @title DemoPool
 /// @notice Single-reserve lending pool with Aave V3-identical function and event signatures.
@@ -66,13 +66,11 @@ contract DemoPool is IPoolMinimal, AccessControl {
 
     /// @inheritdoc IPoolMinimal
     /// @dev DEMO: no collateral checks; DEMO_BORROWER only. Funds go to msg.sender, debt to onBehalfOf (as Aave).
-    function borrow(
-        address asset,
-        uint256 amount,
-        uint256 interestRateMode,
-        uint16 referralCode,
-        address onBehalfOf
-    ) external onlyReserve(asset) onlyRole(DEMO_BORROWER) {
+    function borrow(address asset, uint256 amount, uint256 interestRateMode, uint16 referralCode, address onBehalfOf)
+        external
+        onlyReserve(asset)
+        onlyRole(DEMO_BORROWER)
+    {
         if (amount == 0) revert InvalidAmount();
         uint256 cash = ASSET.balanceOf(address(ATOKEN));
         if (cash < amount) revert InsufficientLiquidity(amount, cash);

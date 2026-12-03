@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.29;
 
-import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import { Clones } from "@openzeppelin/contracts/proxy/Clones.sol";
-import { IPoolMinimal } from "./interfaces/IPoolMinimal.sol";
-import { FirstOutTypes, IExitAgentFactory } from "./interfaces/IFirstOut.sol";
-import { ExitAgent } from "./ExitAgent.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
+import {IPoolMinimal} from "./interfaces/IPoolMinimal.sol";
+import {FirstOutTypes, IExitAgentFactory} from "./interfaces/IFirstOut.sol";
+import {ExitAgent} from "./ExitAgent.sol";
 
 /// @title ExitAgentFactory
 /// @notice Deploys one ExitAgent clone per (owner, pool, asset) and emits the registry events that
@@ -48,9 +48,16 @@ contract ExitAgentFactory is IExitAgentFactory {
         agent = Clones.cloneDeterministic(implementation, _salt(msg.sender, pool, asset));
         isAgent[agent] = true;
         agentOf[msg.sender][pool][asset] = agent;
-        ExitAgent(agent).initialize(
-            msg.sender, IPoolMinimal(pool), IERC20(asset), IERC20(aToken), r, IExitAgentFactory(address(this)), rules
-        );
+        ExitAgent(agent)
+            .initialize(
+                msg.sender,
+                IPoolMinimal(pool),
+                IERC20(asset),
+                IERC20(aToken),
+                r,
+                IExitAgentFactory(address(this)),
+                rules
+            );
         emit AgentArmed(agent, msg.sender, pool, asset, rules.minChunk, rules.expiry);
     }
 

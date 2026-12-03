@@ -17,8 +17,19 @@
   - Local end-to-end smoke tests pass (3), and the gas probes pass (3).
   - MCP `check_rc_source` is OK for both the Router and the Reactive contract.
 
+- 2026-12-03: **Phase 2 test suite: 84 tests passing locally.**
+  - Unit tests: DemoPool 20, ExitAgent 25, Router 6, Factory 6, FirstOutReactive 18, Misc 3.
+  - End-to-end: 3 tests. Gas probes: 3.
+  - Fuzz: 8 fuzz tests at 1,000 runs locally and 5,000 in the CI profile.
+  - Invariants: 4 invariants over 256 runs × 64 depth (16,384 calls, 0 reverts). A throwaway canary invariant confirmed that exits really happen during the campaign, so the invariants are not vacuous.
+  - **Coverage: 100% of lines, 98.9% of statements, 93.8% of branches, 100% of functions.**
+  - **Bug found by fuzzing and fixed:** `react()` could revert on right-length logs with dirty words, because `abi.decode` into bool/address/uint64 reverts. It now decodes raw uint256 words. The regression test `testFuzz_dirtyWordsNeverRevert` fails on the old code and passes on the new.
+  - CI workflow (`.github/workflows/ci.yml`) is written: fmt check, build with sizes, tests in the ci profile, and a coverage summary plus lcov artifact.
+
 ## In progress
-- Phase 2: the full unit, fuzz and invariant suite, then CI.
+- Phase 2 gate, remaining items:
+  - (a) A GitHub remote, so CI runs and the badge works. Needs the owner's OK, because the repo will be public.
+  - (b) Live-loop evidence (`scripts/live-loop.ts`, at least 20 runs). This needs the Phase 3 deployment first.
 
 ## Budget
 - Deployer `0x4D43d4ABB2a45e8B0ec8eaaCA452E2a526Ef3e16` (testnet-only, key only in git-ignored `.env`).

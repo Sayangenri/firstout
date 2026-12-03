@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.29;
 
-import { Test, Vm } from "forge-std/Test.sol";
-import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import { IPayable } from "@reactive/src/interfaces/IPayable.sol";
-import { IReactive } from "@reactive/src/interfaces/IReactive.sol";
-import { ISystemContract } from "@reactive/src/interfaces/ISystemContract.sol";
-import { DemoUSDC } from "../../contracts/base/demo/DemoUSDC.sol";
-import { DemoAToken } from "../../contracts/base/demo/DemoAToken.sol";
-import { DemoPool } from "../../contracts/base/demo/DemoPool.sol";
-import { ExitAgent } from "../../contracts/base/ExitAgent.sol";
-import { ExitAgentFactory } from "../../contracts/base/ExitAgentFactory.sol";
-import { FirstOutRouter } from "../../contracts/base/FirstOutRouter.sol";
-import { FirstOutTypes, IExitAgentFactory } from "../../contracts/base/interfaces/IFirstOut.sol";
-import { FirstOutReactive } from "../../contracts/reactive/FirstOutReactive.sol";
-import { MockSystem, ReactiveSim } from "./ReactiveMocks.sol";
+import {Test, Vm} from "forge-std/Test.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {IPayable} from "@reactive/src/interfaces/IPayable.sol";
+import {IReactive} from "@reactive/src/interfaces/IReactive.sol";
+import {ISystemContract} from "@reactive/src/interfaces/ISystemContract.sol";
+import {DemoUSDC} from "../../contracts/base/demo/DemoUSDC.sol";
+import {DemoAToken} from "../../contracts/base/demo/DemoAToken.sol";
+import {DemoPool} from "../../contracts/base/demo/DemoPool.sol";
+import {ExitAgent} from "../../contracts/base/ExitAgent.sol";
+import {ExitAgentFactory} from "../../contracts/base/ExitAgentFactory.sol";
+import {FirstOutRouter} from "../../contracts/base/FirstOutRouter.sol";
+import {FirstOutTypes, IExitAgentFactory} from "../../contracts/base/interfaces/IFirstOut.sol";
+import {FirstOutReactive} from "../../contracts/reactive/FirstOutReactive.sol";
+import {MockSystem, ReactiveSim} from "./ReactiveMocks.sol";
 
 /// @notice Deploys the full FirstOut stack on one EVM, with a mocked system contract and callback proxy.
 abstract contract FirstOutFixture is Test {
@@ -41,6 +41,8 @@ abstract contract FirstOutFixture is Test {
         vm.warp(1_800_000_000);
         vm.etch(SYSTEM, address(new MockSystem()).code);
         sys = MockSystem(payable(SYSTEM));
+        // The callback proxy implements the same IPayable surface (debt/receive) as the system contract.
+        vm.etch(PROXY, address(new MockSystem()).code);
 
         usdc = new DemoUSDC();
         pool = new DemoPool(IERC20(address(usdc)), admin);
@@ -134,7 +136,7 @@ abstract contract FirstOutFixture is Test {
         ISystemContract.CallbackConfiguration_V_1_0 memory c = sys.cb(idx);
         bytes memory payload = ReactiveSim.inject(c.payload, address(rc));
         vm.prank(PROXY);
-        (bool ok, bytes memory ret) = c.recipient.call{ gas: c.gasLimit }(payload);
+        (bool ok, bytes memory ret) = c.recipient.call{gas: c.gasLimit}(payload);
         if (!ok) {
             assembly {
                 revert(add(ret, 32), mload(ret))

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.29;
 
-import { FirstOutFixture } from "./utils/FirstOutFixture.sol";
-import { ExitAgent } from "../contracts/base/ExitAgent.sol";
-import { FirstOutTypes } from "../contracts/base/interfaces/IFirstOut.sol";
+import {FirstOutFixture} from "./utils/FirstOutFixture.sol";
+import {ExitAgent} from "../contracts/base/ExitAgent.sol";
+import {FirstOutTypes} from "../contracts/base/interfaces/IFirstOut.sol";
 
 /// @notice Local end-to-end: origin event -> react() -> router -> agent -> USDC to owner.
 contract E2ETest is FirstOutFixture {

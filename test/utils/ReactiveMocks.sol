@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.29;
 
-import { Vm } from "forge-std/Vm.sol";
-import { ISystemContract } from "@reactive/src/interfaces/ISystemContract.sol";
-import { IReactive } from "@reactive/src/interfaces/IReactive.sol";
+import {Vm} from "forge-std/Vm.sol";
+import {ISystemContract} from "@reactive/src/interfaces/ISystemContract.sol";
+import {IReactive} from "@reactive/src/interfaces/IReactive.sol";
 
 /// @notice Stand-in for the Omni system contract, etched at 0x8888…8888 in tests.
 /// @dev `reactive-test-lib` targets the legacy API (ReactVM, `emit Callback`), so FirstOut ships its own mock.
@@ -22,7 +22,7 @@ contract MockSystem {
     ISystemContract.CallbackConfiguration_V_1_0[] internal _cbs;
     bool public failRequests;
 
-    receive() external payable { }
+    receive() external payable {}
 
     function debt(address) external pure returns (uint256) {
         return 0;
@@ -36,7 +36,7 @@ contract MockSystem {
         _subs.push(Sub(msg.sender, c, a, t0, t1, t2, t3));
     }
 
-    function unsubscribe(uint256, address, uint256, uint256, uint256, uint256) external { }
+    function unsubscribe(uint256, address, uint256, uint256, uint256, uint256) external {}
 
     function requestCallbackV_1_0(ISystemContract.CallbackConfiguration_V_1_0 memory c) external {
         require(!failRequests, "MockSystem: request failed");

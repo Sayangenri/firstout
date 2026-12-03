@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.29;
 
-import { Vm } from "forge-std/Vm.sol";
-import { IReactive } from "@reactive/src/interfaces/IReactive.sol";
-import { ISystemContract } from "@reactive/src/interfaces/ISystemContract.sol";
-import { FirstOutFixture } from "./utils/FirstOutFixture.sol";
-import { ReactiveSim } from "./utils/ReactiveMocks.sol";
-import { FirstOutTypes } from "../contracts/base/interfaces/IFirstOut.sol";
+import {Vm} from "forge-std/Vm.sol";
+import {IReactive} from "@reactive/src/interfaces/IReactive.sol";
+import {ISystemContract} from "@reactive/src/interfaces/ISystemContract.sol";
+import {FirstOutFixture} from "./utils/FirstOutFixture.sol";
+import {ReactiveSim} from "./utils/ReactiveMocks.sol";
+import {FirstOutTypes} from "../contracts/base/interfaces/IFirstOut.sol";
 
 /// @notice Gas sizing for react() (Lasna, 900k cap) and Router.execute (Base callback) with cold storage.
 contract GasProbeTest is FirstOutFixture {
@@ -29,7 +29,8 @@ contract GasProbeTest is FirstOutFixture {
         pool.repay(address(usdc), 1_000e6, 2, borrower);
         vm.stopPrank();
         Vm.Log[] memory logs = vm.getRecordedLogs();
-        IReactive.LogRecord memory rec = ReactiveSim.toRecord(logs[logs.length - 1], BASE, block.number, keccak256("o"), 0);
+        IReactive.LogRecord memory rec =
+            ReactiveSim.toRecord(logs[logs.length - 1], BASE, block.number, keccak256("o"), 0);
 
         vm.cool(address(rc));
         vm.prank(SYSTEM);
@@ -55,7 +56,15 @@ contract GasProbeTest is FirstOutFixture {
         assertEq(usdc.balanceOf(users[0]), 9_100e6);
     }
 
-    function test_gas_k1() public { _probe(1); }
-    function test_gas_k5() public { _probe(5); }
-    function test_gas_k10() public { _probe(10); }
+    function test_gas_k1() public {
+        _probe(1);
+    }
+
+    function test_gas_k5() public {
+        _probe(5);
+    }
+
+    function test_gas_k10() public {
+        _probe(10);
+    }
 }

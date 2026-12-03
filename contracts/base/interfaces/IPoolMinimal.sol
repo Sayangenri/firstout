@@ -9,11 +9,7 @@ pragma solidity 0.8.29;
 interface IPoolMinimal {
     /// topic0 0x2b627736bca15cd5381dcf80b0bf11fd197d01a037c52b927a881a10fb73ba61
     event Supply(
-        address indexed reserve,
-        address user,
-        address indexed onBehalfOf,
-        uint256 amount,
-        uint16 indexed referralCode
+        address indexed reserve, address user, address indexed onBehalfOf, uint256 amount, uint16 indexed referralCode
     );
 
     /// topic0 0x3115d1449a7b732c986cba18244e897a450f61e1bb8d589cd2e69e6c8924f9f7
@@ -42,13 +38,8 @@ interface IPoolMinimal {
     function withdraw(address asset, uint256 amount, address to) external returns (uint256);
 
     /// selector 0xa415bcad
-    function borrow(
-        address asset,
-        uint256 amount,
-        uint256 interestRateMode,
-        uint16 referralCode,
-        address onBehalfOf
-    ) external;
+    function borrow(address asset, uint256 amount, uint256 interestRateMode, uint16 referralCode, address onBehalfOf)
+        external;
 
     /// selector 0x573ade81
     function repay(address asset, uint256 amount, uint256 interestRateMode, address onBehalfOf)
