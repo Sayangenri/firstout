@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { addresses, explorer, fmtUsd, short } from "../config.ts";
 import { useApi } from "../hooks.ts";
 
@@ -20,7 +21,7 @@ type EvidenceResp = {
 
 const CONTRACTS: [string, string, string][] = [
   ["DemoUSDC", "Base Sepolia", addresses.usdc],
-  ["DemoPool (Aave V3 interface)", "Base Sepolia", addresses.pool],
+  ["DemoPool · Aave V3 interface", "Base Sepolia", addresses.pool],
   ["DemoAToken (daUSDC)", "Base Sepolia", addresses.aToken],
   ["ExitAgentFactory", "Base Sepolia", addresses.factory],
   ["ExitAgent implementation", "Base Sepolia", addresses.agentImplementation],
@@ -36,93 +37,98 @@ export function Evidence() {
   const exited = q.data?.runs.flatMap((r) => r.exits).reduce((a, e) => a + Number(e.amount), 0) ?? 0;
 
   return (
-    <div className="page">
-      <h1>Evidence</h1>
+    <>
+      <p className="kicker">Evidence</p>
+      <h1>Every number links to a transaction.</h1>
       <p className="lead">
-        Every number here comes from real transactions on Base Sepolia and Reactive Lasna, made by{" "}
-        <code>scripts/live-loop.ts</code>. Each run is a freeze, then a repay, then a FirstOut exit.
+        Live runs of freeze → repay → exit on Base Sepolia with Reactive Lasna in the middle, recorded by{" "}
+        <code>scripts/live-loop.ts</code>. Latency is measured over the full loop, origin block to callback block.
       </p>
-      {q.error && <div className="notice err">Couldn't load evidence: {(q.error as Error).message}</div>}
+      {q.error && <div className="msg alarm">Couldn't load evidence: {(q.error as Error).message}</div>}
 
       {s && (
-        <div className="stats">
-          <div className="stat"><div className="v">{s.delivered}/{s.total}</div><div className="l">loops delivered</div></div>
-          <div className="stat"><div className="v">{s.timestamp.p50} s</div><div className="l">p50 latency (block timestamps)</div></div>
-          <div className="stat"><div className="v">{s.timestamp.p95} s</div><div className="l">p95 latency (block timestamps)</div></div>
-          <div className="stat"><div className="v">{s.blocks.p50.toFixed(1)} s</div><div className="l">p50 by block count × 0.2 s</div></div>
-          <div className="stat"><div className="v">{fmtUsd(exited, 0)}</div><div className="l">dUSDC exited to lenders</div></div>
+        <div className="figures">
+          <div className="figure"><div className="v">{s.delivered}/{s.total}</div><div className="l">loops delivered</div></div>
+          <div className="figure"><div className="v">{s.timestamp.p50}s · {s.timestamp.p95}s</div><div className="l">p50 · p95 by block timestamp</div></div>
+          <div className="figure"><div className="v">{s.blocks.p50.toFixed(1)}s · {s.blocks.p95.toFixed(1)}s</div><div className="l">p50 · p95 by block count × 0.2 s</div></div>
+          <div className="figure"><div className="v">{fmtUsd(exited, 0)}</div><div className="l">dUSDC exited to lenders</div></div>
         </div>
       )}
 
-      {s && (
-        <div className="card">
-          <h3>Latency histogram (origin → callback, block count × 0.2 s)</h3>
-          <div className="hist">
-            {s.histogram.map((b) => (
-              <div key={b.from} className="bar-row">
-                <span className="mono small">{b.from.toFixed(1)}–{b.to.toFixed(1)} s</span>
-                <div className="bar"><div style={{ width: `${(b.count / maxCount) * 100}%` }} /></div>
-                <span className="small">{b.count}</span>
+      <div className="cols" style={{ marginTop: 24 }}>
+        {s && (
+          <section className="panel">
+            <div className="panel-head"><h2>Latency distribution</h2><span className="mono small muted">block count × 0.2 s</span></div>
+            <div className="panel-body">
+              <div className="histo">
+                {s.histogram.map((b) => (
+                  <div key={b.from} className="histo-row">
+                    <span>{b.from.toFixed(1)}–{b.to.toFixed(1)}s</span>
+                    <div className="histo-bar"><div style={{ width: `${(b.count / maxCount) * 100}%` }} /></div>
+                    <span>{b.count}</span>
+                  </div>
+                ))}
               </div>
-            ))}
+              <p className="small muted" style={{ marginBottom: 0 }}>
+                Base Sepolia makes a block every 200 ms, but block timestamps are whole seconds, so both measures are shown.
+              </p>
+            </div>
+          </section>
+        )}
+        <section className="panel">
+          <div className="panel-head"><h2>Why it's non-custodial</h2></div>
+          <div className="panel-body">
+            <ul className="plain-list" style={{ marginTop: 0 }}>
+              <li>Your aUSDC stays in your wallet. You approve only your own agent, and you can revoke at any time.</li>
+              <li>An agent can only pay its <strong>owner</strong>, fixed when it's created. No admin, no upgrades.</li>
+              <li>Only the Router can trigger an exit, and only through Reactive's callback proxy carrying our contract's identity.</li>
+              <li>Exit = min(cash, balance, allowance, your rule). A rule that isn't met is skipped, never reverted.</li>
+              <li>86 Foundry tests, fuzzing and invariants such as "value only to owner".</li>
+            </ul>
           </div>
-          <p className="muted small">
-            Base block timestamps are whole seconds even though Base Sepolia makes a block every 200 ms. So we report
-            both the timestamp difference and the block distance × 0.2 s.
-          </p>
-        </div>
-      )}
-
-      <div className="card table-wrap">
-        <h3>All runs</h3>
-        <table>
-          <thead>
-            <tr>
-              <th>#</th><th>Repay</th><th>Util. after</th><th>Origin (Base)</th><th>Reactive (Lasna)</th><th>Callback (Base)</th><th>Exited</th><th>Δts</th><th>Δblocks</th>
-            </tr>
-          </thead>
-          <tbody>
-            {q.data?.runs.map((r) => (
-              <tr key={r.run}>
-                <td>{r.run}</td>
-                <td>{fmtUsd(r.repayAmount)}</td>
-                <td>{(r.utilizationAfterRepayBps / 100).toFixed(1)}%</td>
-                <td><a className="mono" href={explorer.baseTx(r.origin.tx)} target="_blank" rel="noreferrer">{short(r.origin.tx)}</a></td>
-                <td>{r.reactive ? <a className="mono" href={explorer.lasnaTx(r.reactive.tx)} target="_blank" rel="noreferrer">{short(r.reactive.tx)}</a> : "—"}</td>
-                <td>{r.callback ? <a className="mono" href={explorer.baseTx(r.callback.tx)} target="_blank" rel="noreferrer">{short(r.callback.tx)}</a> : "—"}</td>
-                <td>{r.exits.filter((e) => Number(e.amount) > 0).map((e) => `${fmtUsd(e.amount)} → ${short(e.owner)}`).join(", ") || "—"}</td>
-                <td>{r.latencyS ?? "—"} s</td>
-                <td>{r.latencyBlocksS ?? "—"} s</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        </section>
       </div>
 
-      <div className="grid2">
-        <div className="card">
-          <h3>Contracts</h3>
-          <ul className="addr-list">
+      <section className="section-rule">
+        <h2>All runs</h2>
+        <div className="table-wrap panel">
+          <table className="data">
+            <thead>
+              <tr><th>#</th><th>Repay</th><th>Util. after</th><th>Origin · Base</th><th>React · Lasna</th><th>Callback · Base</th><th>Exited</th><th>Δts</th><th>Δblocks</th></tr>
+            </thead>
+            <tbody>
+              {q.data?.runs.map((r) => (
+                <tr key={r.run}>
+                  <td>{r.run}</td>
+                  <td>{fmtUsd(r.repayAmount)}</td>
+                  <td>{(r.utilizationAfterRepayBps / 100).toFixed(1)}%</td>
+                  <td><a href={explorer.baseTx(r.origin.tx)} target="_blank" rel="noreferrer">{short(r.origin.tx)}</a></td>
+                  <td>{r.reactive ? <a href={explorer.lasnaTx(r.reactive.tx)} target="_blank" rel="noreferrer">{short(r.reactive.tx)}</a> : "—"}</td>
+                  <td>{r.callback ? <a href={explorer.baseTx(r.callback.tx)} target="_blank" rel="noreferrer">{short(r.callback.tx)}</a> : "—"}</td>
+                  <td>{r.exits.filter((e) => Number(e.amount) > 0).map((e) => `${fmtUsd(e.amount)} → ${short(e.owner)}`).join(", ") || "—"}</td>
+                  <td>{r.latencyS ?? "—"}s</td>
+                  <td>{r.latencyBlocksS ?? "—"}s</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="section-rule">
+        <h2>Contracts</h2>
+        <div className="panel">
+          <dl className="kv" style={{ padding: "4px 16px" }}>
             {CONTRACTS.map(([name, chain, a]) => (
-              <li key={name}>
-                <span>{name} <span className="muted small">· {chain}</span></span>
-                <a className="mono" href={chain === "Reactive Lasna" ? explorer.lasnaAddr(a) : explorer.baseAddr(a)} target="_blank" rel="noreferrer">{short(a)} ↗</a>
-              </li>
+              <Fragment key={name}>
+                <dt>{name} <span className="small">· {chain}</span></dt>
+                <dd><a href={chain === "Reactive Lasna" ? explorer.lasnaAddr(a) : explorer.baseAddr(a)} target="_blank" rel="noreferrer">{short(a)} ↗</a></dd>
+              </Fragment>
             ))}
-          </ul>
+          </dl>
         </div>
-        <div className="card">
-          <h3>How it's non-custodial</h3>
-          <ul>
-            <li>Your aUSDC stays in <strong>your wallet</strong>. You only approve your own agent, and you can revoke at any time.</li>
-            <li>An ExitAgent can only ever send value to its <strong>owner</strong>, which is fixed when it's created. There's no admin and no upgrade.</li>
-            <li>Only the FirstOutRouter can call <code>exit()</code>. The Router only accepts the Reactive callback proxy carrying <em>our</em> Reactive contract's identity.</li>
-            <li>The amount is the smallest of: available cash, your balance, your allowance, and your rule limit. If a rule isn't met, the agent skips (no revert).</li>
-            <li>Disarm at any time. Rules expire automatically.</li>
-            <li>Tested with 86 Foundry tests, fuzzing and invariants ("value only to owner", "agent holds nothing").</li>
-          </ul>
-        </div>
-      </div>
-    </div>
+      </section>
+    </>
   );
 }
+

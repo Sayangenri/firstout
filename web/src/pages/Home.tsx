@@ -1,84 +1,104 @@
 import { Link } from "react-router-dom";
 import { useApi } from "../hooks.ts";
 
-type EvidenceSummary = { summary: { delivered: number; total: number; timestamp: { p50: number; p95: number }; blocks: { p50: number; p95: number } } | null };
+type EvidenceSummary = {
+  summary: { delivered: number; total: number; timestamp: { p50: number; p95: number }; blocks: { p50: number; p95: number } } | null;
+};
 
 export function Home() {
   const ev = useApi<EvidenceSummary>("/api/evidence");
   const s = ev.data?.summary;
   return (
-    <div className="page home">
+    <>
       <section className="hero">
-        <h1>Get your deposit out of a frozen lending pool the second money comes back.</h1>
-        <div className="problem">
-          <p>
-            <strong>USD1 / Dolomite, Nov 2026:</strong> $105M of lender deposits stuck against $0.60 of cash. Repaid
-            refills were gone within a minute. One 2.1M refill was taken in 24 seconds.
+        <div>
+          <p className="kicker">Emergency exit for lenders · Reactive Network</p>
+          <h1>When a lending pool freezes, the first wallet out gets paid.</h1>
+          <p className="lead">
+            FirstOut watches a frozen Aave-style pool. When a borrower repays, it withdraws your deposit to your own
+            wallet about one second later. There's no bot to run, and it never holds your funds.
           </p>
-          <p>
-            <strong>Aave / KelpDAO, Apr 2026:</strong> WETH reserves on 5 chains froze at 100% utilization. Bots took
-            every small repayment first.
-          </p>
+          <div className="cta">
+            <Link className="btn exit big" to="/demo">Run the demo <span className="arrow">→</span></Link>
+            <a className="btn big" href="#how">How it works</a>
+          </div>
         </div>
-        <p className="solution">
-          <strong>FirstOut</strong> watches the pool from a Reactive contract and withdraws your money to <em>your own
-          wallet</em> about 1 second after cash returns. No bot, no server in the path, and it never holds your funds.
-        </p>
-        <div className="cta">
-          <Link className="btn primary big" to="/demo">Try the demo</Link>
-          <a className="btn big" href="#how">How it works</a>
-        </div>
-        {s && (
-          <p className="stat-line">
-            Measured live on testnet: <strong>{s.delivered}/{s.total}</strong> loops delivered · latency{" "}
-            <strong>p50 {s.timestamp.p50} s</strong> · p95 {s.timestamp.p95} s (block timestamps) ·{" "}
-            <Link to="/evidence">see every transaction →</Link>
-          </p>
-        )}
+        <aside className="ledger" aria-label="Recent incidents">
+          <div className="ledger-row">
+            <div className="kicker">USD1 / Dolomite · Nov 2026</div>
+            <div className="ledger-big">$105.41M <span className="muted">vs</span> $0.60</div>
+            <div className="ledger-cap">Lender deposits against available cash. A 2.1M refill was gone in 24 seconds.</div>
+          </div>
+          <div className="ledger-row">
+            <div className="kicker">Aave / KelpDAO · Apr 2026</div>
+            <div className="ledger-big">5 chains</div>
+            <div className="ledger-cap">WETH reserves at 100% utilization. Every small repayment went to the fastest bot.</div>
+          </div>
+          <div className="ledger-row">
+            <div className="kicker">The pattern</div>
+            <div className="ledger-cap">Pool freezes → small refills arrive → bots take them in seconds → retail is last.</div>
+          </div>
+        </aside>
       </section>
 
-      <section id="how" className="how">
+      <section className="section-rule">
+        <h2>Measured on testnet</h2>
+        <div className="figures">
+          <div className="figure"><div className="v">{s ? `${s.delivered}/${s.total}` : "—"}</div><div className="l">live loops delivered</div></div>
+          <div className="figure"><div className="v">{s ? `${s.timestamp.p50}s` : "—"}</div><div className="l">median, repay → exit (block timestamps)</div></div>
+          <div className="figure"><div className="v">{s ? `${s.timestamp.p95}s` : "—"}</div><div className="l">95th percentile</div></div>
+          <div className="figure"><div className="v">{s ? `${s.blocks.p50.toFixed(1)}s` : "—"}</div><div className="l">median by block count (200 ms blocks)</div></div>
+        </div>
+        <p className="small muted">
+          Every transaction is linked on the <Link to="/evidence">evidence page</Link>.
+        </p>
+      </section>
+
+      <section id="how" className="section-rule">
         <h2>How it works</h2>
         <ol className="flow">
           <li>
-            <span className="chain base">Base</span>
-            <strong>A borrower repays.</strong> Cash returns to a pool frozen at 100%. The pool emits Aave's{" "}
-            <code>Repay</code> event.
+            <div className="n"><span>01</span><span className="tag">Base</span></div>
+            <strong>A borrower repays</strong>
+            Cash returns to a pool stuck at 100%. The pool emits Aave's <code>Repay</code> event.
           </li>
           <li>
-            <span className="chain lasna">Lasna</span>
-            <strong>FirstOutReactive reacts.</strong> The network delivers the event to <code>react()</code>. It picks
-            the armed agents and requests <em>one</em> callback.
+            <div className="n"><span>02</span><span className="tag">Lasna</span></div>
+            <strong>FirstOutReactive reacts</strong>
+            Reactive Network delivers the event to <code>react()</code>. It picks the armed agents and requests one callback.
           </li>
           <li>
-            <span className="chain base">Base</span>
-            <strong>The Router runs every agent.</strong> Each <code>ExitAgent</code> pulls your approved aUSDC and calls{" "}
-            <code>pool.withdraw(asset, amount, you)</code>.
+            <div className="n"><span>03</span><span className="tag">Base</span></div>
+            <strong>Your agent withdraws</strong>
+            The Router calls each <code>ExitAgent</code>. It pulls your approved aUSDC and calls <code>pool.withdraw(…, you)</code>.
           </li>
           <li>
-            <span className="chain wallet">You</span>
-            <strong>USDC lands in your wallet</strong> in the same transaction, about 1–2 seconds after the repay.
+            <div className="n"><span>04</span><span className="tag">You</span></div>
+            <strong>Money in your wallet</strong>
+            In the same transaction, about 1–2 seconds after the repay.
           </li>
         </ol>
-        <div className="grid2">
-          <div className="card">
-            <h3>Why Reactive</h3>
-            <ul>
-              <li>No keeper bot or server to run, fund or trust: one on-chain contract watches the pool and dispatches.</li>
-              <li>Event → action in about 1 s (Reactive Omni), with one callback per refill for every armed lender.</li>
-            </ul>
-          </div>
-          <div className="card">
-            <h3>Honest limits</h3>
-            <ul>
-              <li>It's a race. FirstOut doesn't create liquidity; it gives small lenders the speed whales already have.</li>
-              <li>For <strong>lenders only</strong>. aTokens used as collateral can't be moved.</li>
-              <li>The demo pool has the Aave V3 interface but simplifies borrowing (no collateral, no interest).</li>
-              <li>Testnet only.</li>
-            </ul>
-          </div>
+      </section>
+
+      <section className="section-rule cols">
+        <div>
+          <h2>Why Reactive</h2>
+          <ul className="plain-list">
+            <li>One on-chain contract watches the pool and dispatches. There's no keeper bot or server to run, fund or trust.</li>
+            <li>One callback per refill serves every armed lender, and the lead rotates so nobody is always first.</li>
+            <li>Filtering happens in the network: events for other reserves never reach the contract and cost nothing.</li>
+          </ul>
+        </div>
+        <div>
+          <h2>What it isn't</h2>
+          <ul className="plain-list">
+            <li><strong>Not new liquidity.</strong> It's a race. FirstOut gives small lenders the speed bots already have.</li>
+            <li><strong>Not for borrowers.</strong> aTokens backing a loan can't be moved.</li>
+            <li><strong>Not custodial.</strong> Your aUSDC stays in your wallet until the exit pays you.</li>
+            <li><strong>Not mainnet.</strong> The demo pool has Aave V3's interface, but borrowing has no collateral and there's no interest.</li>
+          </ul>
         </div>
       </section>
-    </div>
+    </>
   );
 }

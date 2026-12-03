@@ -19,7 +19,7 @@ export function explain(e: unknown): string {
   if (e instanceof BaseError) {
     const r = e.walk((x) => x instanceof ContractFunctionRevertedError);
     if (r instanceof ContractFunctionRevertedError && r.data?.errorName) return `Reverted: ${r.data.errorName}`;
-    if (/User (rejected|denied)/i.test(e.message)) return "You rejected the request in your wallet.";
+    if (/User (rejected|denied)/i.test(e.message)) return "Rejected in your wallet.";
     return e.shortMessage;
   }
   return e instanceof Error ? e.message.split("\n")[0] : String(e);
@@ -32,7 +32,7 @@ export function TxAction(props: {
   onDone?: (hash: Hex, ok: boolean) => void;
   disabled?: boolean;
   note?: ReactNode;
-  variant?: "primary" | "danger" | "default";
+  variant?: "exit" | "alarm" | "dark" | "plain";
 }) {
   const config = useConfig();
   const { isConnected, chainId } = useAccount();
@@ -56,41 +56,44 @@ export function TxAction(props: {
 
   return (
     <div className="tx">
-      <details className="sign" open={false}>
+      <details className="receipt">
         <summary>
-          You will sign: <code>{props.sign.contract}.{props.sign.fn}</code>
+          <span>
+            <span className="lbl">YOU SIGN </span>
+            {props.sign.contract}.{props.sign.fn}()
+          </span>
         </summary>
-        <dl>
-          <dt>Contract</dt>
-          <dd>
-            <a href={explorer.baseAddr(props.sign.address)} target="_blank" rel="noreferrer" className="mono">{short(props.sign.address)}</a> ({props.sign.contract}, Base Sepolia)
-          </dd>
-          {props.sign.args.map(([k, v]) => (
-            <div key={k} className="row">
-              <dt>{k}</dt>
-              <dd className="mono">{v}</dd>
-            </div>
-          ))}
-        </dl>
+        <table>
+          <tbody>
+            <tr>
+              <td>contract</td>
+              <td>
+                <a href={explorer.baseAddr(props.sign.address)} target="_blank" rel="noreferrer">{short(props.sign.address)}</a> · Base Sepolia
+              </td>
+            </tr>
+            {props.sign.args.map(([k, v]) => (
+              <tr key={k}>
+                <td>{k}</td>
+                <td>{v}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </details>
-      <button
-        className={`btn ${props.variant ?? "primary"}`}
-        disabled={!isConnected || wrongChain || busy || props.disabled}
-        onClick={run}
-      >
+      <button className={`btn ${props.variant ?? "dark"}`} disabled={!isConnected || wrongChain || busy || props.disabled} onClick={run}>
         {status.kind === "wallet" ? "Confirm in wallet…" : status.kind === "pending" ? "Waiting for Base…" : props.label}
       </button>
-      {!isConnected && <span className="muted small">Connect a wallet first.</span>}
-      {props.note && <div className="muted small">{props.note}</div>}
+      {!isConnected && <span className="small muted">Connect a wallet first.</span>}
+      {props.note && <span className="small muted">{props.note}</span>}
       {status.kind === "pending" && (
-        <div className="small">Sent: <a href={explorer.baseTx(status.hash)} target="_blank" rel="noreferrer">{short(status.hash)}</a></div>
+        <span className="tx-status">SENT <a href={explorer.baseTx(status.hash)} target="_blank" rel="noreferrer">{short(status.hash)}</a></span>
       )}
       {status.kind === "done" && (
-        <div className={`small ${status.ok ? "ok" : "err"}`}>
-          {status.ok ? "Confirmed" : "Failed on-chain"}: <a href={explorer.baseTx(status.hash)} target="_blank" rel="noreferrer">{short(status.hash)}</a>
-        </div>
+        <span className={`tx-status ${status.ok ? "t-exit" : "t-alarm"}`}>
+          {status.ok ? "CONFIRMED" : "FAILED ON-CHAIN"} <a href={explorer.baseTx(status.hash)} target="_blank" rel="noreferrer">{short(status.hash)}</a>
+        </span>
       )}
-      {status.kind === "error" && <div className="small err">{status.message}</div>}
+      {status.kind === "error" && <span className="tx-status t-alarm">{status.message}</span>}
     </div>
   );
 }

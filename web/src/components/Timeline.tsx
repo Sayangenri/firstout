@@ -1,4 +1,4 @@
-// Live timeline for one origin event: Repay (Base) → react (Lasna) → callback (Base) → USDC received.
+// Flight-recorder view of one origin event: Repay (Base) → react (Lasna) → callback (Base) → funds received.
 import { useQuery } from "@tanstack/react-query";
 import { useAccount } from "wagmi";
 import { explorer, fmtUsd, short } from "../config.ts";
@@ -27,84 +27,77 @@ export function Timeline({ originTx, label, startedAt }: { originTx: string; lab
   });
   const t = q.data;
   const o = t?.origin;
-  const rel = (ts?: number) => (o && ts !== undefined ? `+${ts - o.ts}s` : "");
+  const rel = (ts?: number) => (o && ts !== undefined ? `+${ts - o.ts}s` : "…");
   const mine = t?.exits.filter((e) => e.owner && address && e.owner.toLowerCase() === address.toLowerCase() && BigInt(e.amount) > 0n) ?? [];
-  const totalExited = t?.exits.reduce((a, e) => a + BigInt(e.amount), 0n) ?? 0n;
+  const total = t?.exits.reduce((a, e) => a + BigInt(e.amount), 0n) ?? 0n;
   const timedOut = !t?.complete && Date.now() - startedAt > 120_000;
 
   return (
-    <div className="timeline card">
-      <div className="tl-head">
+    <div className="recorder">
+      <div className="recorder-head">
         <strong>{label}</strong>
-        {t?.latencyS != null && (
-          <span className="pill ok">
-            {t.latencyS}s end-to-end · {t.latencyBlocksS}s by blocks
-          </span>
-        )}
-        {timedOut && <span className="pill warn">no callback seen after 2 min</span>}
+        <span>
+          {t?.latencyS != null ? (
+            <span className="tag exit">{t.latencyS}s end-to-end · {t.latencyBlocksS}s by blocks</span>
+          ) : timedOut ? (
+            <span className="tag alarm">no callback after 2 min</span>
+          ) : (
+            <span className="tag ghost">recording…</span>
+          )}
+        </span>
       </div>
-      <ol className="tl">
-        <Step
-          done={!!o}
-          chain="Base"
-          title={o ? `${o.kind} ${o.amount ? fmtUsd(o.amount) + " dUSDC" : ""}` : "Origin tx"}
-          sub={o ? `block ${o.block}` : "waiting for Base…"}
-          link={explorer.baseTx(originTx)}
-          hash={originTx}
-          time={o ? new Date(o.ts * 1000).toLocaleTimeString() : ""}
-        />
-        <Step
-          done={!!t?.reactive}
-          chain="Lasna"
-          title={t?.reactive ? (t.reactive.dispatched ? `react() → 1 callback for ${t.reactive.agents} agent(s)` : "react(): no eligible agents") : "FirstOutReactive.react()"}
-          sub={t?.reactive ? `block ${t.reactive.block} · ${rel(t.reactive.ts)}` : "waiting for Reactive…"}
-          link={t?.reactive ? explorer.lasnaTx(t.reactive.tx) : undefined}
-          hash={t?.reactive?.tx}
-        />
-        <Step
-          done={!!t?.callback}
-          chain="Base"
-          title="Router.execute (callback)"
-          sub={t?.callback ? `block ${t.callback.block} · ${rel(t.callback.ts)} · ${t.callback.gasUsed.toLocaleString()} gas` : t?.reactive && !t.reactive.dispatched ? "not needed" : "waiting for callback…"}
-          link={t?.callback ? explorer.baseTx(t.callback.tx) : undefined}
-          hash={t?.callback?.tx}
-        />
-        <Step
-          done={!!t?.callback && totalExited > 0n}
-          chain="Wallet"
-          title={t?.callback ? (totalExited > 0n ? `${fmtUsd(totalExited)} dUSDC withdrawn to lenders` : "No exit (agents skipped)") : "USDC received"}
-          sub={
-            t?.callback
-              ? t.exits
-                  .map((e) => (BigInt(e.amount) > 0n ? `${fmtUsd(e.amount)} → ${short(e.owner)}` : `${short(e.agent)}: ${e.skipped ?? (e.success ? "0" : "failed")}`))
-                  .join(" · ")
-              : ""
-          }
-        />
-      </ol>
-      {mine.length > 0 && <div className="notice ok">🎉 You received {fmtUsd(mine.reduce((a, e) => a + BigInt(e.amount), 0n))} dUSDC in this exit.</div>}
-      {q.error && <div className="err small">{(q.error as Error).message}</div>}
+      <table>
+        <tbody>
+          <Row t={o ? "T+0s" : "…"} chain="Base" done={!!o} ev={o ? `${o.kind} ${o.amount ? fmtUsd(o.amount) + " dUSDC" : ""} · cash returns` : "Origin transaction"} hash={originTx} href={explorer.baseTx(originTx)} />
+          <Row
+            t={t?.reactive ? rel(t.reactive.ts) : "…"}
+            chain="Lasna"
+            done={!!t?.reactive}
+            ev={t?.reactive ? (t.reactive.dispatched ? `react() → one callback for ${t.reactive.agents} agent(s)` : "react() → no eligible agents") : "FirstOutReactive.react()"}
+            hash={t?.reactive?.tx}
+            href={t?.reactive ? explorer.lasnaTx(t.reactive.tx) : undefined}
+          />
+          <Row
+            t={t?.callback ? rel(t.callback.ts) : "…"}
+            chain="Base"
+            done={!!t?.callback}
+            ev={t?.callback ? `Router.execute · ${t.callback.gasUsed.toLocaleString()} gas` : t?.reactive && !t.reactive.dispatched ? "No callback needed" : "Router.execute (callback)"}
+            hash={t?.callback?.tx}
+            href={t?.callback ? explorer.baseTx(t.callback.tx) : undefined}
+          />
+          <Row
+            t={t?.callback ? rel(t.callback.ts) : "…"}
+            chain="Wallet"
+            done={!!t?.callback && total > 0n}
+            ev={
+              t?.callback
+                ? total > 0n
+                  ? t.exits.filter((e) => BigInt(e.amount) > 0n).map((e) => `${fmtUsd(e.amount)} dUSDC → ${short(e.owner)}`).join(" · ")
+                  : "No exit: agents skipped"
+                : "dUSDC lands in the lender's wallet"
+            }
+            sub={t?.callback ? t.exits.filter((e) => BigInt(e.amount) === 0n).map((e) => `${short(e.agent)} skipped: ${e.skipped ?? (e.success ? "nothing left" : "failed")}`).join(" · ") : undefined}
+          />
+        </tbody>
+      </table>
+      {mine.length > 0 && (
+        <div className="recorder-foot">You received {fmtUsd(mine.reduce((a, e) => a + BigInt(e.amount), 0n))} dUSDC in this exit.</div>
+      )}
+      {q.error && <div className="msg alarm small">{(q.error as Error).message}</div>}
     </div>
   );
 }
 
-function Step(p: { done: boolean; chain: string; title: string; sub: string; link?: string; hash?: string; time?: string }) {
+function Row(p: { t: string; chain: string; done: boolean; ev: string; sub?: string; hash?: string; href?: string }) {
   return (
-    <li className={p.done ? "done" : "wait"}>
-      <span className={`chain ${p.chain.toLowerCase()}`}>{p.chain}</span>
-      <div>
-        <div>
-          {p.title} {p.time && <span className="muted small">{p.time}</span>}
-        </div>
-        <div className="muted small">
-          {p.sub}{" "}
-          {p.link && p.hash && (
-            <a href={p.link} target="_blank" rel="noreferrer" className="mono">
-              {short(p.hash)} ↗
-            </a>
-          )}
-        </div>
-      </div>
-    </li>
+    <tr className={p.done ? "done" : "wait"}>
+      <td className="t">{p.t}</td>
+      <td className="chain"><span className={`tag ${p.done ? "" : "ghost"}`}>{p.chain}</span></td>
+      <td>
+        <div className="ev">{p.ev}</div>
+        {p.sub && <div className="small muted">{p.sub}</div>}
+      </td>
+      <td className="tx">{p.hash && p.href ? <a href={p.href} target="_blank" rel="noreferrer">{short(p.hash)} ↗</a> : ""}</td>
+    </tr>
   );
 }

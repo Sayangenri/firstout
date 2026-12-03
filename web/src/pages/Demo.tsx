@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { parseUnits, type Hex } from "viem";
 import { useAccount, useWriteContract } from "wagmi";
-import { Gauge } from "../components/Gauge.tsx";
+import { UtilBar } from "../components/Gauge.tsx";
+import { ConnectButton } from "../components/Layout.tsx";
 import { Timeline } from "../components/Timeline.tsx";
 import { TxAction } from "../components/TxAction.tsx";
 import { abi, addresses, explorer, fmtUsd, short } from "../config.ts";
@@ -15,7 +16,6 @@ type ServerResult = {
   note?: string;
   winner?: string;
   error?: string;
-  retryAfterS?: number;
 };
 type Run = { originTx: string; label: string; at: number };
 
@@ -39,7 +39,7 @@ export function Demo() {
       const r = await fetch(path, { method: "POST" });
       const body: ServerResult = await r.json();
       setLast(body);
-      if (body.originTx) setRuns((rs) => [{ originTx: body.originTx!, label: `${label} (${new Date().toLocaleTimeString()})`, at: Date.now() }, ...rs].slice(0, 6));
+      if (body.originTx) setRuns((rs) => [{ originTx: body.originTx!, label: `${label} · ${new Date().toLocaleTimeString()}`, at: Date.now() }, ...rs].slice(0, 6));
     } catch (e) {
       setLast({ action: label, error: (e as Error).message });
     } finally {
@@ -54,161 +54,183 @@ export function Demo() {
   const supplyRaw = parseUnits(String(supplyAmt || 0), 6);
 
   return (
-    <div className="page demo">
-      <h1>Demo control room</h1>
+    <>
+      <p className="kicker">Demo · Base Sepolia × Reactive Lasna</p>
+      <h1>Freeze a pool. Watch your exit.</h1>
       <p className="lead">
-        Run the whole story on testnet: lend, arm FirstOut, freeze the pool, watch your own withdraw fail, then watch a
-        repayment come back and land in your wallet about 1 second later.
+        Lend, arm FirstOut, freeze the pool and watch your own withdraw fail. Then repay and follow the refill across
+        both chains until it lands in a lender's wallet.
       </p>
-      {health.data && !health.data.ok && <div className="notice err">The Reactive contract or Router needs funding: the loop may not fire.</div>}
-      {health.error && <div className="notice warn">Demo server unreachable: the server buttons (Freeze, Repay, Race, Reset) won't work.</div>}
+      {health.data && !health.data.ok && <div className="msg alarm">The Reactive contract or the Router needs funding, so the loop may not fire.</div>}
+      {health.error && <div className="msg amber">Demo server unreachable. The market buttons won't work.</div>}
 
-      <div className="grid-demo">
-        <div className="card center">
-          <Gauge bps={pool.utilizationBps} />
-          <dl className="kv">
-            <dt>Cash</dt>
-            <dd>{pool.cash === undefined ? "…" : `${fmtUsd(pool.cash)} dUSDC`}</dd>
-            <dt>Borrowed</dt>
-            <dd>{pool.debt === undefined ? "…" : `${fmtUsd(pool.debt)} dUSDC`}</dd>
-          </dl>
-          {isConnected && (
-            <dl className="kv">
-              <dt>Your dUSDC</dt>
-              <dd>{me.usdc === undefined ? "…" : fmtUsd(me.usdc)}</dd>
-              <dt>Your daUSDC</dt>
-              <dd>{me.aUsdc === undefined ? "…" : fmtUsd(me.aUsdc)}</dd>
-              <dt>Your agent</dt>
-              <dd>{me.agent ? (me.armed ? <span className="ok">armed</span> : <span className="warn-text">disarmed</span>) : <Link to="/arm">not armed →</Link>}</dd>
-            </dl>
-          )}
-        </div>
-
-        <div className="controls">
-          <section className="card">
-            <h3>You (your wallet)</h3>
-            <div className="ctrl">
-              <span className="num">1</span>
-              <TxAction
-                label="Get 10,000 test USDC"
-                disabled={faucetWait > 0}
-                note={faucetWait > 0 ? `Faucet cooldown: about ${faucetWait} min left` : "Once per hour per address"}
-                sign={{ contract: "DemoUSDC", address: addresses.usdc, fn: "faucet", args: [] }}
-                send={() => writeContractAsync({ address: addresses.usdc, abi: abi.erc20, functionName: "faucet" })}
-                onDone={() => me.refetch()}
-              />
+      <div className="cols-demo">
+        <aside className="sticky">
+          <section className="panel">
+            <div className="panel-body">
+              <UtilBar bps={pool.utilizationBps} />
+              <dl className="kv" style={{ marginTop: 16 }}>
+                <dt>Cash</dt><dd>{pool.cash === undefined ? "—" : fmtUsd(pool.cash)}</dd>
+                <dt>Borrowed</dt><dd>{pool.debt === undefined ? "—" : fmtUsd(pool.debt)}</dd>
+              </dl>
             </div>
-            <div className="ctrl">
-              <span className="num">2</span>
-              <div className="stack">
-                <label className="inline">
-                  Supply <input type="number" min={1} value={supplyAmt} onChange={(e) => setSupplyAmt(Number(e.target.value))} /> dUSDC
-                </label>
-                <TxAction
-                  label="a) Approve dUSDC"
-                  variant="default"
-                  sign={{ contract: "DemoUSDC", address: addresses.usdc, fn: "approve", args: [["spender", `DemoPool ${short(addresses.pool)}`], ["amount", `${supplyAmt} dUSDC`]] }}
-                  send={() => writeContractAsync({ address: addresses.usdc, abi: abi.erc20, functionName: "approve", args: [addresses.pool, supplyRaw] })}
-                />
-                <TxAction
-                  label="b) Supply"
-                  sign={{ contract: "DemoPool", address: addresses.pool, fn: "supply", args: [["asset", "dUSDC"], ["amount", `${supplyAmt} dUSDC`], ["onBehalfOf", "you"]] }}
-                  send={() => writeContractAsync({ address: addresses.pool, abi: abi.pool, functionName: "supply", args: [addresses.usdc, supplyRaw, address!, 0] })}
-                  onDone={() => me.refetch()}
-                />
-              </div>
-            </div>
-            <div className="ctrl">
-              <span className="num">3</span>
-              <Link className="btn" to="/arm">Arm FirstOut →</Link>
-            </div>
-            <div className="ctrl">
-              <span className="num">5</span>
-              <TxAction
-                label="Try a normal withdraw"
-                variant="danger"
-                note={frozen ? "The pool is frozen, so this will fail on-chain. That's the point." : "Freeze the pool first to see it fail."}
-                sign={{ contract: "DemoPool", address: addresses.pool, fn: "withdraw", args: [["asset", "dUSDC"], ["amount", `${me.aUsdc ? fmtUsd(me.aUsdc) : "all"} (all)`], ["to", "you"], ["gas", "fixed 150,000 (so a failure is mined and visible)"]] }}
-                send={() =>
-                  writeContractAsync({
-                    address: addresses.pool,
-                    abi: abi.pool,
-                    functionName: "withdraw",
-                    args: [addresses.usdc, 2n ** 256n - 1n, address!],
-                    gas: 150_000n,
-                  })
-                }
-                onDone={() => me.refetch()}
-              />
+            <div className="panel-head" style={{ borderTop: "1px solid var(--ink)" }}><h3>Your wallet</h3></div>
+            <div className="panel-body">
+              {isConnected ? (
+                <dl className="kv">
+                  <dt>dUSDC</dt><dd>{me.usdc === undefined ? "—" : fmtUsd(me.usdc)}</dd>
+                  <dt>daUSDC lent</dt><dd>{me.aUsdc === undefined ? "—" : fmtUsd(me.aUsdc)}</dd>
+                  <dt>Agent</dt>
+                  <dd className="text">{me.agent ? (me.armed ? <span className="tag exit">Armed</span> : <span className="tag amber">Disarmed</span>) : <Link to="/arm">arm →</Link>}</dd>
+                </dl>
+              ) : (
+                <ConnectButton />
+              )}
             </div>
           </section>
+        </aside>
 
-          <section className="card">
-            <h3>The market (demo server)</h3>
-            <p className="muted small">
-              These buttons use the demo borrower wallet <a href={explorer.baseAddr(addresses.demoBorrower)} target="_blank" rel="noreferrer" className="mono">{short(addresses.demoBorrower)}</a>,
-              whose key stays on the server. Limit: one action per 20 s per visitor.
-            </p>
-            <div className="ctrl">
-              <span className="num">4</span>
-              <button className="btn" disabled={!!busy} onClick={() => server("/api/freeze", "Freeze")}>
-                {busy === "Freeze" ? "Freezing…" : "Freeze pool (borrow all cash)"}
-              </button>
+        <div>
+          <section className="panel">
+            <div className="panel-head"><h2>Lender</h2><span className="small muted">signed by your wallet</span></div>
+            <ol className="actions-list">
+              <li>
+                <span className="step-no">01</span>
+                <div className="action-body">
+                  <div><div className="action-title">Get test dUSDC</div><span className="small muted">10,000 per hour per address</span></div>
+                  <TxAction
+                    label="Get 10,000 dUSDC"
+                    disabled={faucetWait > 0}
+                    note={faucetWait > 0 ? `Faucet ready in about ${faucetWait} min` : undefined}
+                    sign={{ contract: "DemoUSDC", address: addresses.usdc, fn: "faucet", args: [] }}
+                    send={() => writeContractAsync({ address: addresses.usdc, abi: abi.erc20, functionName: "faucet" })}
+                    onDone={() => me.refetch()}
+                  />
+                </div>
+              </li>
+              <li>
+                <span className="step-no">02</span>
+                <div className="action-body">
+                  <div className="action-title">Lend into the pool</div>
+                  <label className="inline">Amount <input type="number" min={1} value={supplyAmt} onChange={(e) => setSupplyAmt(Number(e.target.value))} /> dUSDC</label>
+                  <div className="inline" style={{ alignItems: "flex-start" }}>
+                    <TxAction
+                      label="A · Approve"
+                      variant="plain"
+                      sign={{ contract: "DemoUSDC", address: addresses.usdc, fn: "approve", args: [["spender", `DemoPool ${short(addresses.pool)}`], ["amount", `${supplyAmt} dUSDC`]] }}
+                      send={() => writeContractAsync({ address: addresses.usdc, abi: abi.erc20, functionName: "approve", args: [addresses.pool, supplyRaw] })}
+                    />
+                    <TxAction
+                      label="B · Supply"
+                      sign={{ contract: "DemoPool", address: addresses.pool, fn: "supply", args: [["asset", "dUSDC"], ["amount", `${supplyAmt} dUSDC`], ["onBehalfOf", "you"]] }}
+                      send={() => writeContractAsync({ address: addresses.pool, abi: abi.pool, functionName: "supply", args: [addresses.usdc, supplyRaw, address!, 0] })}
+                      onDone={() => me.refetch()}
+                    />
+                  </div>
+                  <span className="small muted">If the pool is frozen, other armed lenders' agents will grab this cash within seconds. That's the race.</span>
+                </div>
+              </li>
+              <li>
+                <span className="step-no">03</span>
+                <div className="action-body">
+                  <div className="action-title">Arm FirstOut</div>
+                  <Link className="btn" to="/arm">Open the wizard <span className="arrow">→</span></Link>
+                </div>
+              </li>
+              <li>
+                <span className="step-no">05</span>
+                <div className="action-body">
+                  <div><div className="action-title">Try a normal withdraw</div><span className="small muted">{frozen ? "The pool is frozen, so this fails on-chain. That's the point." : "Freeze the pool first (step 04) to see it fail."}</span></div>
+                  <TxAction
+                    label="Withdraw everything"
+                    variant="alarm"
+                    sign={{ contract: "DemoPool", address: addresses.pool, fn: "withdraw", args: [["asset", "dUSDC"], ["amount", "all"], ["to", "you"], ["gas", "fixed 150,000, so a failure is mined and visible"]] }}
+                    send={() => writeContractAsync({ address: addresses.pool, abi: abi.pool, functionName: "withdraw", args: [addresses.usdc, 2n ** 256n - 1n, address!], gas: 150_000n })}
+                    onDone={() => me.refetch()}
+                  />
+                </div>
+              </li>
+            </ol>
+          </section>
+
+          <section className="panel" style={{ marginTop: 24 }}>
+            <div className="panel-head">
+              <h2>Market</h2>
+              <span className="small muted">demo borrower <a href={explorer.baseAddr(addresses.demoBorrower)} target="_blank" rel="noreferrer" className="mono">{short(addresses.demoBorrower)}</a> · key stays on the server · 1 action / 20 s</span>
             </div>
-            <div className="ctrl">
-              <span className="num">6</span>
-              <label className="inline">
-                Repay <input type="number" min={1} max={5000} value={repayAmt} onChange={(e) => setRepayAmt(Number(e.target.value))} /> dUSDC
-              </label>
-              <button className="btn primary" disabled={!!busy} onClick={() => server(`/api/repay?amount=${repayAmt}`, `Repay ${repayAmt}`)}>
-                {busy?.startsWith("Repay") ? "Repaying…" : "Repay → watch FirstOut"}
-              </button>
-            </div>
-            <div className="ctrl">
-              <span className="num">7</span>
-              <label className="inline">
-                Race: a manual lender withdraws after <input type="number" min={0} max={15000} step={500} value={delay} onChange={(e) => setDelay(Number(e.target.value))} /> ms
-              </label>
-              <button className="btn" disabled={!!busy} onClick={() => server(`/api/race?amount=${repayAmt}&delayMs=${delay}`, `Race ${repayAmt}`)}>
-                {busy?.startsWith("Race") ? "Racing…" : "Race mode"}
-              </button>
-            </div>
-            <div className="ctrl">
-              <span className="num">8</span>
-              <button className="btn ghost" disabled={!!busy} onClick={() => server("/api/reset", "Reset")}>
-                {busy === "Reset" ? "Resetting…" : "Reset (repay everything)"}
-              </button>
-            </div>
+            <ol className="actions-list">
+              <li>
+                <span className="step-no">04</span>
+                <div className="action-body">
+                  <div><div className="action-title">Freeze the pool</div><span className="small muted">The borrower takes all cash, so utilization hits 100%.</span></div>
+                  <button className="btn dark" disabled={!!busy} onClick={() => server("/api/freeze", "Freeze")}>{busy === "Freeze" ? "Freezing…" : "Freeze"}</button>
+                </div>
+              </li>
+              <li>
+                <span className="step-no">06</span>
+                <div className="action-body">
+                  <div><div className="action-title">Repay: cash returns</div><span className="small muted">Starts the full loop. Follow it in the recorder below.</span></div>
+                  <div className="inline">
+                    <input type="number" min={1} max={5000} value={repayAmt} onChange={(e) => setRepayAmt(Number(e.target.value))} aria-label="Repay amount" />
+                    <span>dUSDC</span>
+                    <button className="btn exit" disabled={!!busy} onClick={() => server(`/api/repay?amount=${repayAmt}`, `Repay ${repayAmt}`)}>
+                      {busy?.startsWith("Repay") ? "Repaying…" : "Repay"} <span className="arrow">→</span>
+                    </button>
+                  </div>
+                </div>
+              </li>
+              <li>
+                <span className="step-no">07</span>
+                <div className="action-body">
+                  <div><div className="action-title">Race</div><span className="small muted">A manual lender tries to withdraw the same refill after a delay. Who gets it?</span></div>
+                  <div className="inline">
+                    <input type="number" min={0} max={15000} step={500} value={delay} onChange={(e) => setDelay(Number(e.target.value))} aria-label="Delay in ms" />
+                    <span>ms delay</span>
+                    <button className="btn" disabled={!!busy} onClick={() => server(`/api/race?amount=${repayAmt}&delayMs=${delay}`, `Race ${repayAmt}`)}>
+                      {busy?.startsWith("Race") ? "Racing…" : "Start race"}
+                    </button>
+                  </div>
+                </div>
+              </li>
+              <li>
+                <span className="step-no">08</span>
+                <div className="action-body">
+                  <div><div className="action-title">Reset</div><span className="small muted">Repay all demo debt. The pool goes back to normal.</span></div>
+                  <button className="btn" disabled={!!busy} onClick={() => server("/api/reset", "Reset")}>{busy === "Reset" ? "Resetting…" : "Reset"}</button>
+                </div>
+              </li>
+            </ol>
             {last && <ServerResultView r={last} />}
           </section>
         </div>
       </div>
 
-      <h2>Live timeline</h2>
-      {runs.length === 0 ? (
-        <p className="muted">Press <strong>Repay</strong> or <strong>Race</strong> to follow one refill across Base → Lasna → Base.</p>
-      ) : (
-        runs.map((r) => <Timeline key={r.originTx} originTx={r.originTx} label={r.label} startedAt={r.at} />)
-      )}
+      <section className="section-rule">
+        <h2>Flight recorder</h2>
+        {runs.length === 0 ? (
+          <p className="muted">Press <strong>Repay</strong> or <strong>Start race</strong> to record one refill across Base → Lasna → Base.</p>
+        ) : (
+          runs.map((r) => <Timeline key={r.originTx} originTx={r.originTx} label={r.label} startedAt={r.at} />)
+        )}
+      </section>
 
-      <div className="notice small">
-        <strong>Demo simplifications:</strong> DemoPool has the same functions and events as Aave V3, but borrowing needs
-        no collateral (only the demo borrower may borrow) and there's no interest. FirstOut's contracts depend only on
-        the Aave V3 interface. It's a race: FirstOut doesn't create liquidity.
-      </div>
-    </div>
+      <p className="small muted">
+        Demo simplifications: DemoPool has Aave V3's functions and events, but borrowing needs no collateral (only the
+        demo borrower may borrow) and there's no interest. FirstOut's contracts depend only on the Aave V3 interface.
+      </p>
+    </>
   );
 }
 
 function ServerResultView({ r }: { r: ServerResult }) {
-  if (r.error) return <div className="notice err small">{r.error}</div>;
+  if (r.error) return <div className="msg alarm small" style={{ margin: 16 }}>{r.error}</div>;
   return (
-    <div className="notice small">
-      {r.winner && <div><strong>Race winner: {r.winner}.</strong></div>}
+    <div className={`msg small ${r.winner === "FirstOut" ? "exit" : r.winner ? "alarm" : ""}`} style={{ margin: 16 }}>
+      {r.winner && <div><strong>Winner: {r.winner}.</strong></div>}
       {r.note && <div>{r.note}</div>}
       {r.txs?.map((t) => (
-        <div key={t.hash}>
-          {t.status === "success" ? "✓" : "✗"} {t.label} · <a href={explorer.baseTx(t.hash)} target="_blank" rel="noreferrer" className="mono">{short(t.hash)}</a>
+        <div key={t.hash} className="mono">
+          {t.status === "success" ? "OK  " : "FAIL"} {t.label} · <a href={explorer.baseTx(t.hash)} target="_blank" rel="noreferrer">{short(t.hash)}</a>
         </div>
       ))}
     </div>
