@@ -28,19 +28,39 @@ Every run, with explorer links, is in **[EVIDENCE.md](EVIDENCE.md)**. **[▶ Try
 
 ## Contents
 
-[The problem](#the-problem) · [What FirstOut does](#what-firstout-does) · [How it works](#how-it-works) · [Why Reactive](#why-reactive) · [Contracts and addresses](#contracts-and-addresses) · [User rules](#user-rules) · [Security model](#security-model) · [Honest limits](#honest-limits) · [Run it locally](#run-it-locally) · [Verify a loop yourself](#verify-a-loop-yourself) · [Tests](#tests) · [Repository layout](#repository-layout) · [Credits](#credits)
+[The problem](#the-problem) · [Previous incidents](#previous-incidents) · [What FirstOut does](#what-firstout-does) · [How it works](#how-it-works) · [Why Reactive](#why-reactive) · [Contracts and addresses](#contracts-and-addresses) · [User rules](#user-rules) · [Security model](#security-model) · [Honest limits](#honest-limits) · [Run it locally](#run-it-locally) · [Verify a loop yourself](#verify-a-loop-yourself) · [Tests](#tests) · [Repository layout](#repository-layout) · [Credits](#credits)
 
 ## The problem
 
 When a lending pool reaches **100% utilization**, every dollar lenders deposited has been borrowed out, and lenders **can't withdraw**. Each time a borrower repays, a little cash returns, and the **fastest wallet takes it**, usually within seconds. Big players run private bots. Normal users refresh the app and lose.
 
-| Incident | What happened | Source |
-|---|---|---|
-| **USD1 / Dolomite, Nov 2026** | Lender deposits of $105.41M against $0.60 of available cash. World Liberty repaid $26M in ten payments, and nearly all of each was gone within a minute. One 2.1M refill was taken in **24 seconds**. One wallet captured $23.2M. | [Bitquery investigation](https://www.bitquery.io/investigations/usd1-dolomite-pool-stuck-lenders) |
-| **Aave / KelpDAO, Apr 2026** | Unbacked rsETH borrowed WETH, and Aave WETH reserves on Ethereum, Arbitrum, Base, Linea and Mantle hit **100% utilization**. | [stablecoinbeat](https://stablecoinbeat.com/insights/kelp-dao-aave-bad-debt-stablecoin-liquidity/) |
-| **Stream Finance xUSD, Nov 2025** | A $93M loss and ~$285M exposure across Morpho/Euler/Silo vaults. Depositors with strong monitoring got out early. | [The Defiant](https://thedefiant.io/news/defi/how-stream-finance-s-collapse-exposed-defi-s-looping-yield-bubble) |
+**The pattern:** a pool freezes → small refills arrive → bots take them in seconds → retail is last.
 
-The pattern: a pool freezes → small refills arrive → bots take them in seconds → retail is last.
+## Previous incidents
+
+Real freezes from the last 13 months, from public reporting. Figures differ between sources, so ranges are shown where they disagree.
+
+| When | Incident | What lenders faced | Sources |
+|---|---|---|---|
+| **Nov 28–30, 2026** | **USD1 / Dolomite** | The USD1 pool hit ~100% utilization with **~$91–105M deposited and under $10 withdrawable**. World Liberty repaid $26M in ten payments, and nearly all of each was gone **within a minute**. One 2.1M refill was taken in **24 seconds**, and one wallet captured $23.2M. A large borrower could net its own debt against its own deposit (~$60M), but ordinary lenders couldn't. | [Bitquery](https://www.bitquery.io/investigations/usd1-dolomite-pool-stuck-lenders) · [Crypto Briefing](https://cryptobriefing.com/crypto-borrowers-cut-debt-world-liberty-pool/) · [Business Model Analyst](https://businessmodelanalyst.com/world-liberty-usd1-pool-lenders-stuck-netting/) |
+| **Nov 2026** | **Sky stUSDS** | 100% utilization. **$161.6M of assets, about $60K withdrawable (99.96% unavailable)**, even at a ~25–30% yield. The practical exit was selling on Curve at a discount (~11% reported). | [Crypto Briefing](https://cryptobriefing.com/sky-stusds-yield-25-zero-liquidity/) · [Crypto Briefing (discount)](https://cryptobriefing.com/stusds-holders-11-discount-curve-sky/) · [edgeX](https://pro.edgex.exchange/en-US/news/article/sky-stusds-vault-99-96-assets-locked) |
+| **Apr 18, 2026** | **Aave / KelpDAO rsETH exploit** | Unbacked rsETH was used to borrow WETH, followed by a bank run (~$5.4B left within hours). Aave V3 WETH liquidity on Ethereum Core fell **from $689M to $1.5M in two hours**, and WETH hit 100% utilization on several deployments, so withdrawals failed or were delayed. Aave's Guardian freeze blocked new supply and borrows but **did not unlock withdrawals**. | [Glassnode](https://insights.glassnode.com/anatomy-of-a-liquidity-freeze/) · [Bitcoin.com](https://news.bitcoin.com/defi-lender-aave-battles-withdrawal-crisis-after-kelpdao-rseth-exploit/) · [Coin Metrics](https://coinmetrics.substack.com/p/state-of-the-network-issue-365) |
+| **Nov 2025** | **Stream Finance xUSD → Elixir deUSD** | A $93M loss and ~$285M of exposure across Euler, Morpho, Silo and Gearbox. Euler's TelosC USDT vault and dozens of other vaults hit **100% utilization**. Compound **paused** USDC/USDS/USDT withdrawals on Ethereum on Gauntlet's advice. | [Sentora](https://sentora.com/research/articles/defi-s-november-liquidity-crunch-causes-and-impacts) · [The Defiant](https://thedefiant.io/news/defi/how-stream-finance-s-collapse-exposed-defi-s-looping-yield-bubble) · [The Defiant (Compound)](https://thedefiant.io/news/defi/compound-resumes-withdrawals-from-usdc-usds-markets-after-gauntlet-proposal) · [The Block](https://www.theblock.co/post/377961/elixir-sunsets-deusd-synthetic-stablecoin-following-stream-finance-unwinding-aims-full-redemptions) |
+
+### How FirstOut would have reduced the damage, and where it couldn't
+
+FirstOut doesn't create cash. It changes **who gets the cash that comes back**: armed lenders are first in line about 1–2 s after each refill, automatically, with no bot of their own. In the incidents above:
+
+| Incident | Did cash come back? | With FirstOut armed |
+|---|---|---|
+| USD1 / Dolomite | **Yes:** $26M of repayments in ten tranches, each drained within a minute by the fastest wallets | ✅ **Helps.** Each tranche's `Repay` event triggers armed agents in ~1–2 s. Small lenders compete at bot speed instead of refreshing the app, and the round-robin rotation spreads tranches across them (in our v2 evidence runs two equal lenders split refills 12/12). |
+| Sky stUSDS | **Slowly**, as borrowers repay | ✅ **Helps.** Every repayment lands in a fully utilized pool, which is exactly FirstOut's trigger. The alternative was selling at a ~11% discount on Curve. |
+| Aave / KelpDAO (WETH) | **Yes:** repays and fresh supply arrived as markets rebuilt (WETH liquidity was back to ~$620M by May) | ✅ **Helps.** Aave's withdrawals stayed open during the Guardian freeze, so `withdraw` works the moment cash returns. FirstOut depends only on Aave V3's interface. |
+| Stream / Elixir, **Euler and Morpho vaults** at 100% | Partially | ✅ **Helps** wherever the pool exposes Aave-style `Repay`/`Supply` events and `withdraw`. Other vault designs would need an adapter. |
+| Stream / Elixir, **Compound pause** | No: withdrawals were **paused by governance** | ❌ **Can't help.** When a protocol disables `withdraw`, nobody can exit, bots included. |
+| **Netting** (Dolomite) and **bad debt** (KelpDAO) | No cash returns to the pool | ❌ **Can't help.** Netting and losses move no cash back into the pool, so there's nothing to race for. |
+
+**In one line:** in every freeze where repayments trickle back (the common case), FirstOut turns "bots take it in seconds" into "armed lenders take it in about a second, fairly". It can't beat a governance pause, losses, or a bot in the same block as the refill.
 
 ## What FirstOut does
 
