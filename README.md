@@ -177,6 +177,16 @@ The same FirstOut code also runs on **mainnet**, watching the **real Aave V3 USD
 | 1 | [`0x6b1e4d95…69c8`](https://basescan.org/tx/0x6b1e4d9524b0e31c7cd575f83f335df6d5dbd8acf9a8e4176f43d61151ae69c8) | 13,151.88 USDC | [`0x40dff1eb…4e92`](https://reactscan.net/tx/0x40dff1eb43a37a34b1b9cceb6f17310a9b559af97147fb9269355c2a28ff4e92) | [`0xe57bbbd1…5d5d`](https://basescan.org/tx/0xe57bbbd121fe48b4b2fad83b946ea1da9d4e38fee11ec6e057db42ee0f255d5d) | 6 blocks = 1.2 s (1 s by timestamp) | `Skipped(BelowThreshold)` |
 | 2 | [`0x39a85fd4…c3c9`](https://basescan.org/tx/0x39a85fd45ee79d353278801893dc87298774650d6c4121c891ffb228fab2c3c9) | 90,426.51 USDC | [`0x39b9ef04…52ce`](https://reactscan.net/tx/0x39b9ef040229579007142b19dbc0dfe266051bf383935708e5b09c9c934752ce) | [`0xb2a64e56…ca41`](https://basescan.org/tx/0xb2a64e564690ffb546d0f1794c5af400ebd0aaf2911b73585e3f16beeab4ca41) | 9 blocks = 1.8 s (2 s by timestamp) | `Skipped(BelowThreshold)` |
 
+### Real exits on mainnet
+
+To show the exit path, not just the listening path, each agent was given a **1 USDC position** and set to exit on the next refill (threshold 0%, minimum 0.9 USDC), then switched back to listening once it fired. The USDC goes straight to the owner's wallet in the callback transaction; the agent never holds it.
+
+| Protocol | ① Real refill (Base) | ② `react()` (Reactive mainnet) | ③ Exit callback (Base) | Latency | Paid to owner |
+|---|---|---|---|---|---|
+| **Aave V3** | `Supply` 1.98 USDC · [`0x4066a679…fa36`](https://basescan.org/tx/0x4066a67979dbcbe09979f76417972aa2fe07e256ad4933261b99c5b1278efa36) | [`0x94efea38…56f6`](https://reactscan.net/tx/0x94efea38ead3c38df193bab6ebd123930f857bbefe254c662680b4aa23b056f6) | [`0xcb96b732…37e3`](https://basescan.org/tx/0xcb96b7320db2b5f7f96d91ba82680b1b17d2cc161823330199443ccc3cbc37e3) | 7 blocks = 1.4 s (1 s ts) | **0.999999 USDC** |
+| **Morpho Blue** | `Repay` 300 USDC · [`0xf3e32c1a…7ffd`](https://basescan.org/tx/0xf3e32c1a7c327d35bdb069d98f90f9df2343c0e6419465865614795751537ffd) | [`0x710d8373…7c1d`](https://reactscan.net/tx/0x710d83737f3268b9245fb088e63ff7cd896028aa89c6bbb5071c022f33057c1d) | [`0x3e2430c3…995e`](https://basescan.org/tx/0x3e2430c3e6d13f82137ae6fb131037efd2c5de11fa0cb5d7fa0246ffd03d995e) | 10 blocks = 2.0 s (2 s ts) | **1.000000 USDC** |
+| **Compound V3** | waiting for the next refill (cUSDCv3 sees ~2 events/hour) | | | | |
+
 **Tested against real Aave.** [`test/fork/AaveBaseFork.t.sol`](test/fork/AaveBaseFork.t.sol) runs the agent against the forked Base market: full exit after interest accrues, repeated partial exits with odd amounts (aToken rounding), and a skip at today's utilization. Run it with `BASE_MAINNET_RPC=https://mainnet.base.org forge test --match-path "test/fork/*"`.
 
 **Limits.** The contracts are **not audited**: don't arm a meaningful position. Every Aave USDC event (~110 per hour) costs the reactive contract a little REACT, so it listens only while funded. When the balance runs out it stops, and nothing else breaks.

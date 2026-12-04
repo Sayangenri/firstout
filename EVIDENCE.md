@@ -104,3 +104,13 @@ FirstOut also runs on mainnet ([addresses](README.md#mainnet-listening-on-the-re
 | 2 | [`0x39a85fd4…c3c9`](https://basescan.org/tx/0x39a85fd45ee79d353278801893dc87298774650d6c4121c891ffb228fab2c3c9) | 90,426.51 USDC | [`0x39b9ef04…52ce`](https://reactscan.net/tx/0x39b9ef040229579007142b19dbc0dfe266051bf383935708e5b09c9c934752ce) | [`0xb2a64e56…ca41`](https://basescan.org/tx/0xb2a64e564690ffb546d0f1794c5af400ebd0aaf2911b73585e3f16beeab4ca41) | 9 blocks = 1.8 s (2 s by timestamp) | `Skipped(BelowThreshold)` |
 
 Measured the same way as on testnet: callback block − origin block on Base (200 ms blocks), and block timestamps. Money: no exits, so no profit and no revenue; the fee isn't enabled. Cost so far: ~0.22 REACT of reactions on Reactive and ~0.0000021 ETH of callback gas on Base.
+
+### Real exits on mainnet
+
+To show the exit path, not just the listening path, each agent was given a **1 USDC position** and set to exit on the next refill (threshold 0%, minimum 0.9 USDC), then switched back to listening once it fired. The USDC goes straight to the owner's wallet in the callback transaction; the agent never holds it.
+
+| Protocol | ① Real refill (Base) | ② `react()` (Reactive mainnet) | ③ Exit callback (Base) | Latency | Paid to owner |
+|---|---|---|---|---|---|
+| **Aave V3** | `Supply` 1.98 USDC · [`0x4066a679…fa36`](https://basescan.org/tx/0x4066a67979dbcbe09979f76417972aa2fe07e256ad4933261b99c5b1278efa36) | [`0x94efea38…56f6`](https://reactscan.net/tx/0x94efea38ead3c38df193bab6ebd123930f857bbefe254c662680b4aa23b056f6) | [`0xcb96b732…37e3`](https://basescan.org/tx/0xcb96b7320db2b5f7f96d91ba82680b1b17d2cc161823330199443ccc3cbc37e3) | 7 blocks = 1.4 s (1 s ts) | **0.999999 USDC** |
+| **Morpho Blue** | `Repay` 300 USDC · [`0xf3e32c1a…7ffd`](https://basescan.org/tx/0xf3e32c1a7c327d35bdb069d98f90f9df2343c0e6419465865614795751537ffd) | [`0x710d8373…7c1d`](https://reactscan.net/tx/0x710d83737f3268b9245fb088e63ff7cd896028aa89c6bbb5071c022f33057c1d) | [`0x3e2430c3…995e`](https://basescan.org/tx/0x3e2430c3e6d13f82137ae6fb131037efd2c5de11fa0cb5d7fa0246ffd03d995e) | 10 blocks = 2.0 s (2 s ts) | **1.000000 USDC** |
+| **Compound V3** | waiting for the next refill (cUSDCv3 sees ~2 events/hour) | | | | |

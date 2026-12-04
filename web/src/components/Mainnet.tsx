@@ -78,7 +78,7 @@ export function Mainnet() {
       <h2>Mainnet · real lending markets on Base</h2>
       <p className="lead" style={{ marginTop: 0 }}>
         The same contracts, watching the <strong>real Aave V3, Compound V3 and Morpho Blue USDC markets on Base</strong> from{" "}
-        <strong>Reactive mainnet</strong>. Each armed agent holds no position and has a 99% threshold, so every big refill runs the full loop and the agent correctly declines.
+        <strong>Reactive mainnet</strong>. Each listening agent has a 99% threshold, so every big refill runs the full loop and the agent correctly declines. Each one has also made a real exit with a 1 USDC test position.
         The testnet demo numbers on the rest of this page are unchanged.
       </p>
       {q.error && <div className="msg alarm">Couldn't load mainnet data: {(q.error as Error).message}</div>}
@@ -101,13 +101,14 @@ export function Mainnet() {
             <div className="panel-head"><h3>Money on mainnet</h3><span className="mono small muted">all protocols, since deploy</span></div>
             <div className="panel-body">
               <dl className="kv">
+                <dt>Real exits</dt><dd>{d.protocols.reduce((a, p) => a + p.callbacks.successfulExits, 0)} ({d.protocols.filter((p) => p.callbacks.successfulExits > 0).map((p) => p.name).join(", ") || "none yet"})</dd>
                 <dt>Exited to lenders</dt><dd>{usdc(d.totals.exitedUsdc)} USDC</dd>
                 <dt>Revenue (fee not enabled)</dt><dd>${usdc(d.revenueUsdc)}</dd>
                 <dt>REACT spent on reactions</dt><dd>{d.totals.reactSpent}</dd>
                 <dt>Callback gas paid (Base)</dt><dd>{Number(d.totals.gasPaidEth).toFixed(8)} ETH</dd>
               </dl>
               <p className="small muted" style={{ marginBottom: 0 }}>
-                No profit yet, honestly: none of these markets is frozen, the agents hold no money, and the fee isn't switched on. An exit would only fire if a market reached 99% utilization.
+                No profit, honestly: none of these markets is frozen and the fee isn't switched on. The real exits above are 1 USDC test positions that each agent withdrew straight back to its owner on the next refill; the agents then went back to listening at a 99% threshold.
               </p>
             </div>
           </div>
@@ -127,7 +128,7 @@ export function Mainnet() {
                     <td>{l.reactiveTx ? <a href={reactscan(`tx/${l.reactiveTx}`)} target="_blank" rel="noreferrer">{short(l.reactiveTx)} ↗</a> : "—"}</td>
                     <td><a href={basescan(`tx/${l.callbackTx}`)} target="_blank" rel="noreferrer">{short(l.callbackTx)} ↗</a></td>
                     <td>{l.latencyBlocksS.toFixed(1)}s{l.latencyTsS !== null ? <span className="muted"> · {l.latencyTsS}s ts</span> : null}</td>
-                    <td><span className="tag amber">{l.outcome}</span></td>
+                    <td><span className={`tag ${l.outcome.startsWith("exited") ? "exit" : "amber"}`}>{l.outcome}</span></td>
                   </tr>
                 ))}
               </tbody>

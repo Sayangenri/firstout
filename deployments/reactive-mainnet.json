@@ -4,5 +4,6 @@
   "deployer": "0x02Df791F9be86f987402FF7BD94983D1Dd7d1E7F",
   "firstOutReactive": "0x1Da9e2d7b9fb55b3419fAaEf3Ab55B11f95f405d",
   "systemContract": "0x8888888888888888888888888888888888888888",
-  "initialFunding": "18"
+  "initialFunding": "18",
+  "topUps": "4"
 }

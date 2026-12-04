@@ -13,7 +13,7 @@ const BASE_BLOCK_S = 0.2;
 const read = (f: string) => (existsSync(resolve(ROOT, f)) ? JSON.parse(readFileSync(resolve(ROOT, f), "utf8")) : null);
 
 type BaseDep = { deployBlock: number; pool: Address; usdc: Address; aToken?: Address; market?: Hex; factory: Address; router: Address; callbackProxy: Address };
-type RcDep = { deployBlock: number; firstOutReactive: Address; initialFunding?: string };
+type RcDep = { deployBlock: number; firstOutReactive: Address; initialFunding?: string; topUps?: string };
 type Protocol = "aave" | "compound" | "morpho";
 
 /** Every mainnet market FirstOut watches. Testnet deployments are not listed here. */
@@ -162,9 +162,10 @@ const funding = (v?: string) => (v === undefined ? null : v.length > 12 ? Number
 
 async function summarize(s: Stack) {
   const { st, base, rc, meta } = s;
-  const [util, rcBal, rcDebt] = await Promise.all([
+  const [util, rcBalance, rcReserves, rcDebt] = await Promise.all([
     s.utilizationBps(),
     rcClient.getBalance({ address: rc.firstOutReactive }).catch(() => null),
+    rcClient.readContract({ address: SYSTEM_CONTRACT, abi: abi.payable, functionName: "reserves", args: [rc.firstOutReactive] }).catch(() => null),
     rcClient.readContract({ address: SYSTEM_CONTRACT, abi: abi.payable, functionName: "debt", args: [rc.firstOutReactive] }).catch(() => null),
   ]);
   const loops = [];
@@ -192,14 +193,16 @@ async function summarize(s: Stack) {
       callbackBlock: b.block,
       latencyBlocksS: (b.block - b.originBlock) * BASE_BLOCK_S,
       latencyTsS: o !== null && c !== null ? c - o : null,
-      outcome: ex.length ? `exited ${ex.reduce((a, x) => a + x.exited, 0n)}` : sk.length ? `skipped: ${SKIP_REASONS[sk[0].reason] ?? sk[0].reason}` : "no attempt",
+      outcome: ex.length ? `exited ${(Number(ex.reduce((a, x) => a + x.exited, 0n)) / 1e6).toFixed(6)} USDC` : sk.length ? `skipped: ${SKIP_REASONS[sk[0].reason] ?? sk[0].reason}` : "no attempt",
     });
   }
   const lat = st.batches.map((b) => (b.block - b.originBlock) * BASE_BLOCK_S);
   const skipReasons: Record<string, number> = {};
   for (const k of st.skips) skipReasons[SKIP_REASONS[k.reason] ?? `${k.reason}`] = (skipReasons[SKIP_REASONS[k.reason] ?? `${k.reason}`] ?? 0) + 1;
   const cbWei = st.batches.reduce((a, b) => a + (receipts.get(b.tx)?.wei ?? 0n), 0n);
-  const f = funding(rc.initialFunding);
+  // Funds available to the contract: its own balance plus reserves deposited at the system contract.
+  const rcBal = rcBalance === null || rcReserves === null ? null : rcBalance + rcReserves;
+  const f = funding(rc.initialFunding) === null ? null : funding(rc.initialFunding)! + Number(rc.topUps ?? 0);
   return {
     id: meta.id,
     name: meta.name,

@@ -4,5 +4,6 @@
   "deployer": "0x02Df791F9be86f987402FF7BD94983D1Dd7d1E7F",
   "firstOutReactive": "0xA85b9cdDc5a43e0739CC5aAAAf18926D83B0C72F",
   "initialFunding": "450000000000000000",
-  "protocol": "morpho"
+  "protocol": "morpho",
+  "topUps": "4"
 }
