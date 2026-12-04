@@ -1,11 +1,11 @@
 // Demo-borrower actions (DEMO_BORROWER role on DemoPool). All serialized through one mutex.
 import { BaseError, ContractFunctionRevertedError, maxUint256, type Hex } from "viem";
 import { abi } from "../../shared/abi.ts";
-import { base, baseClient, borrower } from "./chain.ts";
+import { base, baseClient, requireBorrower } from "./chain.ts";
 import { Mutex } from "./rateLimit.ts";
 
 const mutex = new Mutex();
-const me = borrower.account.address;
+const me = () => requireBorrower().account.address;
 export const MAX_REPAY = 5_000;
 
 export type ActionResult = { action: string; txs: { label: string; hash: Hex; status: "success" | "reverted" }[]; note?: string };
@@ -20,16 +20,16 @@ async function pool<T>(fn: "availableLiquidity" | "totalDebt" | "utilizationBps"
 }
 
 async function ensureApproval() {
-  const allowance = await baseClient.readContract({ address: base.usdc, abi: abi.erc20, functionName: "allowance", args: [me, base.pool] });
+  const allowance = await baseClient.readContract({ address: base.usdc, abi: abi.erc20, functionName: "allowance", args: [me(), base.pool] });
   if (allowance < maxUint256 / 2n) {
-    await wait(await borrower.writeContract({ address: base.usdc, abi: abi.erc20, functionName: "approve", args: [base.pool, maxUint256] }));
+    await wait(await requireBorrower().writeContract({ address: base.usdc, abi: abi.erc20, functionName: "approve", args: [base.pool, maxUint256] }));
   }
 }
 
 async function freezeInner(): Promise<ActionResult["txs"]> {
   const cash = await pool<bigint>("availableLiquidity");
   if (cash === 0n) return [];
-  const hash = await borrower.writeContract({ address: base.pool, abi: abi.pool, functionName: "borrow", args: [base.usdc, cash, 2n, 0, me] });
+  const hash = await requireBorrower().writeContract({ address: base.pool, abi: abi.pool, functionName: "borrow", args: [base.usdc, cash, 2n, 0, me()] });
   return [{ label: `borrow ${fmt(cash)} dUSDC (pool → 100% utilization)`, hash, status: await wait(hash) }];
 }
 
@@ -45,10 +45,10 @@ export function repay(amountUsd: number): Promise<ActionResult & { originTx?: He
   return mutex.run(async () => {
     await ensureApproval();
     const txs = await freezeInner();
-    const debt = await baseClient.readContract({ address: base.pool, abi: abi.pool, functionName: "debtOf", args: [me] });
+    const debt = await baseClient.readContract({ address: base.pool, abi: abi.pool, functionName: "debtOf", args: [me()] });
     const amount = minBig(BigInt(Math.round(amountUsd * 1e6)), debt);
     if (amount === 0n) return { action: "repay", txs, note: "Nothing to repay (no demo debt). Press Freeze first." };
-    const hash = await borrower.writeContract({ address: base.pool, abi: abi.pool, functionName: "repay", args: [base.usdc, amount, 2n, me] });
+    const hash = await requireBorrower().writeContract({ address: base.pool, abi: abi.pool, functionName: "repay", args: [base.usdc, amount, 2n, me()] });
     txs.push({ label: `repay ${fmt(amount)} dUSDC (cash returns to the frozen pool)`, hash, status: await wait(hash) });
     return { action: "repay", txs, originTx: hash };
   });
@@ -58,9 +58,9 @@ export function repay(amountUsd: number): Promise<ActionResult & { originTx?: He
 export function reset(): Promise<ActionResult & { originTx?: Hex }> {
   return mutex.run(async () => {
     await ensureApproval();
-    const debt = await baseClient.readContract({ address: base.pool, abi: abi.pool, functionName: "debtOf", args: [me] });
+    const debt = await baseClient.readContract({ address: base.pool, abi: abi.pool, functionName: "debtOf", args: [me()] });
     if (debt === 0n) return { action: "reset", txs: [], note: "No demo debt: pool is already normal." };
-    const hash = await borrower.writeContract({ address: base.pool, abi: abi.pool, functionName: "repay", args: [base.usdc, debt, 2n, me] });
+    const hash = await requireBorrower().writeContract({ address: base.pool, abi: abi.pool, functionName: "repay", args: [base.usdc, debt, 2n, me()] });
     return { action: "reset", txs: [{ label: `repay all ${fmt(debt)} dUSDC`, hash, status: await wait(hash) }], originTx: hash };
   });
 }
@@ -74,18 +74,18 @@ export function race(amountUsd: number, delayMs: number): Promise<ActionResult &
   return mutex.run(async () => {
     await ensureApproval();
     const txs = await freezeInner();
-    const debt = await baseClient.readContract({ address: base.pool, abi: abi.pool, functionName: "debtOf", args: [me] });
+    const debt = await baseClient.readContract({ address: base.pool, abi: abi.pool, functionName: "debtOf", args: [me()] });
     const amount = minBig(BigInt(Math.round(amountUsd * 1e6)), debt);
     if (amount === 0n) return { action: "race", txs, note: "Nothing to repay. Press Freeze first." };
-    const repayHash = await borrower.writeContract({ address: base.pool, abi: abi.pool, functionName: "repay", args: [base.usdc, amount, 2n, me] });
+    const repayHash = await requireBorrower().writeContract({ address: base.pool, abi: abi.pool, functionName: "repay", args: [base.usdc, amount, 2n, me()] });
     const repayStatus = await wait(repayHash);
     txs.push({ label: `repay ${fmt(amount)} dUSDC`, hash: repayHash, status: repayStatus });
     await new Promise((r) => setTimeout(r, delayMs));
-    const racerHash = await borrower.writeContract({
+    const racerHash = await requireBorrower().writeContract({
       address: base.pool,
       abi: abi.pool,
       functionName: "withdraw",
-      args: [base.usdc, amount, me],
+      args: [base.usdc, amount, me()],
       gas: 200_000n,
     });
     const racerStatus = await wait(racerHash);

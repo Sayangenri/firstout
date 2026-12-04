@@ -32,3 +32,4 @@ spike/lib/
 
 # Local Claude Code config
 .claude/
+.vercel

@@ -136,19 +136,19 @@ const stacks: Stack[] = STACKS.flatMap((m) => {
   return b && r && b.router !== "0x0000000000000000000000000000000000000000" ? [new Stack(m, b, r)] : [];
 });
 
+export async function tickMainnet() {
+  try {
+    const [bl, rl] = await Promise.all([baseLogs.getBlockNumber(), rcClient.getBlockNumber()]);
+    for (const s of stacks) await s.tick(bl, rl);
+  } catch (e) {
+    console.warn("mainnet tracker:", (e as Error).message.split("\n")[0]);
+  }
+}
+
 export function startMainnetTracker(everyMs = 20_000) {
   if (!stacks.length) return;
-  const tick = async () => {
-    try {
-      const [bl, rl] = await Promise.all([baseLogs.getBlockNumber(), rcClient.getBlockNumber()]);
-      for (const s of stacks) await s.tick(bl, rl);
-    } catch (e) {
-      console.warn("mainnet tracker:", (e as Error).message.split("\n")[0]);
-    } finally {
-      setTimeout(tick, everyMs);
-    }
-  };
-  void tick();
+  const loop = () => void tickMainnet().finally(() => setTimeout(loop, everyMs));
+  loop();
 }
 
 const receipts = new Map<string, { wei: bigint }>();

@@ -156,35 +156,38 @@ export type CashIn = { tx: Hex; block: number; kind: "Repay" | "Supply"; amount:
 const cashIns: CashIn[] = [];
 let cursorBlock = 0n;
 
-/** Polls the pool's Repay/Supply events (read-only). Backfills from the deployment block on start. */
-export function startCashInIndexer(fromBlock = BigInt(base.deployBlock), everyMs = 4_000) {
-  const tick = async () => {
-    try {
-      const latest = await baseLogsClient.getBlockNumber();
-      // Re-scan the last ~2 min each pass: the load-balanced RPC can omit the newest logs (dedupe by tx below).
-      if (cursorBlock === 0n) cursorBlock = fromBlock;
-      else cursorBlock = cursorBlock > fromBlock + 600n ? cursorBlock - 600n : fromBlock;
-      while (cursorBlock <= latest) {
-        const to = cursorBlock + 49_999n < latest ? cursorBlock + 49_999n : latest; // publicnode allows 50k-block ranges
-        const [repays, supplies] = await Promise.all([
-          baseLogsClient.getLogs({ address: base.pool, event: events.repay, args: { reserve: base.usdc }, fromBlock: cursorBlock, toBlock: to }),
-          baseLogsClient.getLogs({ address: base.pool, event: events.supply, args: { reserve: base.usdc }, fromBlock: cursorBlock, toBlock: to }),
-        ]);
-        for (const l of [...repays, ...supplies]) {
-          if (cashIns.some((c) => c.tx === l.transactionHash)) continue;
-          cashIns.push({ tx: l.transactionHash!, block: Number(l.blockNumber), kind: l.eventName as CashIn["kind"], amount: l.args.amount!.toString() });
-        }
-        cashIns.sort((a, b) => b.block - a.block);
-        cashIns.length = Math.min(cashIns.length, 200);
-        cursorBlock = to + 1n;
+const fromBlock = BigInt(base.deployBlock);
+
+/** One pass over the pool's Repay/Supply events (read-only); the first pass backfills from the deployment block. */
+export async function tickCashIns() {
+  try {
+    const latest = await baseLogsClient.getBlockNumber();
+    // Re-scan the last ~2 min each pass: the load-balanced RPC can omit the newest logs (dedupe by tx below).
+    if (cursorBlock === 0n) cursorBlock = fromBlock;
+    else cursorBlock = cursorBlock > fromBlock + 600n ? cursorBlock - 600n : fromBlock;
+    while (cursorBlock <= latest) {
+      const to = cursorBlock + 49_999n < latest ? cursorBlock + 49_999n : latest; // publicnode allows 50k-block ranges
+      const [repays, supplies] = await Promise.all([
+        baseLogsClient.getLogs({ address: base.pool, event: events.repay, args: { reserve: base.usdc }, fromBlock: cursorBlock, toBlock: to }),
+        baseLogsClient.getLogs({ address: base.pool, event: events.supply, args: { reserve: base.usdc }, fromBlock: cursorBlock, toBlock: to }),
+      ]);
+      for (const l of [...repays, ...supplies]) {
+        if (cashIns.some((c) => c.tx === l.transactionHash)) continue;
+        cashIns.push({ tx: l.transactionHash!, block: Number(l.blockNumber), kind: l.eventName as CashIn["kind"], amount: l.args.amount!.toString() });
       }
-    } catch (e) {
-      console.warn("cash-in indexer:", (e as Error).message.split("\n")[0]);
-    } finally {
-      setTimeout(tick, everyMs);
+      cashIns.sort((a, b) => b.block - a.block);
+      cashIns.length = Math.min(cashIns.length, 200);
+      cursorBlock = to + 1n;
     }
-  };
-  void tick();
+  } catch (e) {
+    console.warn("cash-in indexer:", (e as Error).message.split("\n")[0]);
+  }
+}
+
+/** Polls the pool's Repay/Supply events (read-only). Backfills from the deployment block on start. */
+export function startCashInIndexer(everyMs = 4_000) {
+  const loop = () => void tickCashIns().finally(() => setTimeout(loop, everyMs));
+  loop();
 }
 
 export function recentCashIns(limit = 20) {

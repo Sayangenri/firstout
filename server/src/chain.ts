@@ -6,7 +6,8 @@ import { createPublicClient, createWalletClient, defineChain, http, type Address
 import { privateKeyToAccount } from "viem/accounts";
 import { baseSepolia } from "viem/chains";
 
-export const ROOT = resolve(import.meta.dirname, "../..");
+/** FIRSTOUT_ROOT is set by the Vercel function entry, where the repo files sit beside the bundle. */
+export const ROOT = process.env.FIRSTOUT_ROOT ?? resolve(import.meta.dirname, "../..");
 if (existsSync(resolve(ROOT, ".env"))) process.loadEnvFile(resolve(ROOT, ".env"));
 
 export const lasna = defineChain({
@@ -40,14 +41,20 @@ export const lasnaDeployment = JSON.parse(readFileSync(resolve(ROOT, "deployment
   firstOutReactive: Address;
 };
 
-function loadBorrowerKey(): Hex {
+/** The demo borrower key (testnet only). Optional: without it the read-only API still works and the
+ *  demo actions answer 503. */
+function loadBorrower() {
   const k = process.env.DEMO_BORROWER_PRIVATE_KEY;
-  if (!k || !/^0x[0-9a-fA-F]{64}$/.test(k)) throw new Error("DEMO_BORROWER_PRIVATE_KEY missing in .env (server-side only)");
-  return k as Hex;
+  if (!k) return null;
+  if (!/^0x[0-9a-fA-F]{64}$/.test(k)) throw new Error("DEMO_BORROWER_PRIVATE_KEY is malformed (server-side only)");
+  const account = privateKeyToAccount(k as Hex);
+  if (account.address.toLowerCase() !== base.demoBorrower.toLowerCase()) {
+    throw new Error("DEMO_BORROWER_PRIVATE_KEY does not match deployments/base-sepolia.json demoBorrower");
+  }
+  return createWalletClient({ account, chain: baseSepolia, transport: http(BASE_RPC) });
 }
-
-const account = privateKeyToAccount(loadBorrowerKey());
-if (account.address.toLowerCase() !== base.demoBorrower.toLowerCase()) {
-  throw new Error("DEMO_BORROWER_PRIVATE_KEY does not match deployments/base-sepolia.json demoBorrower");
+export const borrower = loadBorrower();
+export function requireBorrower() {
+  if (!borrower) throw new Error("Demo actions are off on this deployment (no DEMO_BORROWER_PRIVATE_KEY).");
+  return borrower;
 }
-export const borrower = createWalletClient({ account, chain: baseSepolia, transport: http(BASE_RPC) });

@@ -282,6 +282,21 @@ To deploy your own copy, use `script/Deploy.s.sol` (DeployBase → DeployReactiv
 
 > Server-side keys never reach the browser. `scripts/check-bundle.sh` greps the built bundle for every key in `.env` and for secret variable names, and CI runs it on every push.
 
+## Deploy on Vercel
+
+Live: **https://firstout-chi.vercel.app**
+
+```bash
+node scripts/build-vercel.mjs          # web build + secret scan + API bundled as one Vercel function
+npx vercel deploy --prebuilt --prod
+```
+
+The web app is served as static files and the API (`server/src/vercel.ts`) runs as one function. Serverless
+instances don't keep background loops, so each indexer refreshes on demand when its route is read: the first
+request on a cold instance backfills (about 20 s for mainnet), later ones scan only new blocks. The testnet demo
+buttons (Freeze, Repay, Race) need `DEMO_BORROWER_PRIVATE_KEY` in the Vercel project's environment variables;
+without it they answer that demo actions are off and everything else works.
+
 ## Verify a loop yourself
 
 1. Open any run in [EVIDENCE.md](EVIDENCE.md), e.g. run #4.

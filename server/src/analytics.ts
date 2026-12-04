@@ -86,25 +86,25 @@ async function scan(from: bigint, to: bigint) {
   }
 }
 
-export function startAnalyticsIndexer(everyMs = 5_000) {
-  const tick = async () => {
-    try {
-      const latest = await baseLogsClient.getBlockNumber();
-      if (store.cursor === 0n) store.cursor = POOL_FROM_BLOCK;
-      else store.cursor = store.cursor > POOL_FROM_BLOCK + OVERLAP ? store.cursor - OVERLAP : POOL_FROM_BLOCK;
-      while (store.cursor <= latest) {
-        const to = store.cursor + CHUNK < latest ? store.cursor + CHUNK : latest;
-        await scan(store.cursor, to);
-        store.cursor = to + 1n;
-      }
-      store.latest = latest;
-    } catch (e) {
-      console.warn("analytics indexer:", (e as Error).message.split("\n")[0]);
-    } finally {
-      setTimeout(tick, everyMs);
+export async function tickAnalytics() {
+  try {
+    const latest = await baseLogsClient.getBlockNumber();
+    if (store.cursor === 0n) store.cursor = POOL_FROM_BLOCK;
+    else store.cursor = store.cursor > POOL_FROM_BLOCK + OVERLAP ? store.cursor - OVERLAP : POOL_FROM_BLOCK;
+    while (store.cursor <= latest) {
+      const to = store.cursor + CHUNK < latest ? store.cursor + CHUNK : latest;
+      await scan(store.cursor, to);
+      store.cursor = to + 1n;
     }
-  };
-  void tick();
+    store.latest = latest;
+  } catch (e) {
+    console.warn("analytics indexer:", (e as Error).message.split("\n")[0]);
+  }
+}
+
+export function startAnalyticsIndexer(everyMs = 5_000) {
+  const loop = () => void tickAnalytics().finally(() => setTimeout(loop, everyMs));
+  loop();
 }
 
 // ------------------------------------------------------------------ live per-agent reads (cached)
