@@ -7,7 +7,7 @@ import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/Reentrancy
 import {IPoolMinimal} from "./interfaces/IPoolMinimal.sol";
 import {FirstOutTypes, IExitAgent, IExitAgentFactory} from "./interfaces/IFirstOut.sol";
 
-/// @title ExitAgent
+/// @title ExitAgent (Aave V3 adapter, and the base for other protocols)
 /// @notice A lender's personal exit agent (EIP-1167 clone). Non-upgradeable, no admin.
 ///         It can only ever send value to `owner`: it pulls approved aTokens from the owner and calls
 ///         `pool.withdraw(asset, amount, owner)` so the underlying lands in the owner's wallet in the same tx.
@@ -81,6 +81,7 @@ contract ExitAgent is IExitAgent, ReentrancyGuardTransient {
         aToken = aToken_;
         router = router_;
         factory = factory_;
+        _initProtocol();
         _applyRules(rules_);
         armed = true;
     }
@@ -111,10 +112,8 @@ contract ExitAgent is IExitAgent, ReentrancyGuardTransient {
         exitedUnderRules += uint128(amount);
         exitedTotal += uint128(amount);
 
-        // interactions: pull aTokens, then withdraw underlying straight to the owner
-        aToken.safeTransferFrom(owner, address(this), amount);
-        uint256 withdrawn = pool.withdraw(address(asset), amount, owner);
-        if (withdrawn != amount) revert WithdrawMismatch(amount, withdrawn);
+        // interactions: protocol-specific withdrawal that pays the owner directly
+        _withdrawToOwner(amount);
 
         emit Exited(owner, amount, originBlock, originTx, block.number, block.timestamp);
         return amount;
@@ -138,7 +137,7 @@ contract ExitAgent is IExitAgent, ReentrancyGuardTransient {
         FirstOutTypes.Rules memory r = _rules;
         if (r.expiry <= block.timestamp) revert InvalidRules();
         armed = true;
-        baseline = aToken.balanceOf(owner);
+        baseline = _position();
         exitedUnderRules = 0;
         factory.notifyUpdated(r.minChunk, r.expiry, true);
     }
@@ -158,7 +157,7 @@ contract ExitAgent is IExitAgent, ReentrancyGuardTransient {
     }
 
     /// @notice 1 - cash / aToken.totalSupply, in bps. Works for DemoPool and real Aave.
-    function utilizationBps() public view returns (uint256) {
+    function utilizationBps() public view virtual returns (uint256) {
         uint256 supply = aToken.totalSupply();
         if (supply == 0) return 0;
         uint256 cash = asset.balanceOf(address(aToken));
@@ -168,9 +167,9 @@ contract ExitAgent is IExitAgent, ReentrancyGuardTransient {
 
     /// @notice min(available cash, owner aToken balance, allowance to this agent, remaining under rules).
     function exitableAmount() public view returns (uint256 amount) {
-        amount = asset.balanceOf(address(aToken));
-        amount = _min(amount, aToken.balanceOf(owner));
-        amount = _min(amount, aToken.allowance(owner, address(this)));
+        amount = _cash();
+        amount = _min(amount, _position());
+        amount = _min(amount, _approved());
         amount = _min(amount, remainingUnderRules());
     }
 
@@ -190,9 +189,36 @@ contract ExitAgent is IExitAgent, ReentrancyGuardTransient {
                 || (r.amountMode == FirstOutTypes.MODE_FIXED && r.amountValue == 0) || r.expiry <= block.timestamp
         ) revert InvalidRules();
         _rules = r;
-        baseline = aToken.balanceOf(owner);
+        baseline = _position();
         exitedUnderRules = 0;
         emit RulesSet(r, baseline);
+    }
+
+    // ------------------------------------------------------------------ protocol hooks (Aave V3 defaults)
+
+    /// @dev Called once in initialize(), before the rules are applied.
+    function _initProtocol() internal virtual {}
+
+    /// @dev Cash the pool can pay out right now.
+    function _cash() internal view virtual returns (uint256) {
+        return asset.balanceOf(address(aToken));
+    }
+
+    /// @dev The owner's withdrawable position, in underlying units.
+    function _position() internal view virtual returns (uint256) {
+        return aToken.balanceOf(owner);
+    }
+
+    /// @dev How much the owner has allowed this agent to move.
+    function _approved() internal view virtual returns (uint256) {
+        return aToken.allowance(owner, address(this));
+    }
+
+    /// @dev Withdraw `amount` of the underlying to the owner. Must revert if it can't.
+    function _withdrawToOwner(uint256 amount) internal virtual {
+        aToken.safeTransferFrom(owner, address(this), amount);
+        uint256 withdrawn = pool.withdraw(address(asset), amount, owner);
+        if (withdrawn != amount) revert WithdrawMismatch(amount, withdrawn);
     }
 
     function _skip(FirstOutTypes.SkipReason reason, bytes32 originTx) internal returns (uint256) {

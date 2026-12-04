@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.29;
 
-import { Script, console2 } from "forge-std/Script.sol";
-import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import { IPayable } from "@reactive/src/interfaces/IPayable.sol";
-import { DemoUSDC } from "../contracts/base/demo/DemoUSDC.sol";
-import { DemoPool } from "../contracts/base/demo/DemoPool.sol";
-import { ExitAgentFactory } from "../contracts/base/ExitAgentFactory.sol";
-import { FirstOutRouter } from "../contracts/base/FirstOutRouter.sol";
-import { IExitAgentFactory } from "../contracts/base/interfaces/IFirstOut.sol";
-import { FirstOutReactive } from "../contracts/reactive/FirstOutReactive.sol";
+import {Script, console2} from "forge-std/Script.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {IPayable} from "@reactive/src/interfaces/IPayable.sol";
+import {DemoUSDC} from "../contracts/base/demo/DemoUSDC.sol";
+import {DemoPool} from "../contracts/base/demo/DemoPool.sol";
+import {ExitAgentFactory} from "../contracts/base/ExitAgentFactory.sol";
+import {FirstOutRouter} from "../contracts/base/FirstOutRouter.sol";
+import {IExitAgentFactory} from "../contracts/base/interfaces/IFirstOut.sol";
+import {FirstOutReactive} from "../contracts/reactive/FirstOutReactive.sol";
 
 /// @notice Deployment in four steps (the Router needs the Reactive address, which needs the Base addresses):
 ///   1. DeployBase      (Base Sepolia): DemoUSDC, DemoPool (+DemoAToken), ExitAgentFactory (+ExitAgent impl)
@@ -35,7 +35,7 @@ contract DeployBase is DeployBaseScript {
         vm.startBroadcast(pk);
         DemoUSDC usdc = new DemoUSDC();
         DemoPool pool = new DemoPool(IERC20(address(usdc)), me);
-        ExitAgentFactory factory = new ExitAgentFactory();
+        ExitAgentFactory factory = new ExitAgentFactory(address(0), bytes32(0));
         vm.stopBroadcast();
 
         string memory o = "base";
@@ -67,7 +67,7 @@ contract DeployReactive is DeployBaseScript {
         uint256 funding = vm.envOr("REACTIVE_FUNDING_WEI", uint256(1 ether));
 
         vm.startBroadcast(pk);
-        FirstOutReactive rc = new FirstOutReactive{ value: funding }(84532, pool, usdc, factory);
+        FirstOutReactive rc = new FirstOutReactive{value: funding}(84532, 0, pool, usdc, bytes32(0), factory);
         vm.stopBroadcast();
 
         string memory o = "lasna";
@@ -97,7 +97,7 @@ contract DeployRouter is DeployBaseScript {
         FirstOutRouter router = new FirstOutRouter(IPayable(payable(proxy)), rc, IExitAgentFactory(factory));
         ExitAgentFactory(factory).setRouter(address(router));
         pool.grantRole(pool.DEMO_BORROWER(), demoBorrower);
-        (bool ok,) = proxy.call{ value: deposit }(abi.encodeWithSignature("depositTo(address)", address(router)));
+        (bool ok,) = proxy.call{value: deposit}(abi.encodeWithSignature("depositTo(address)", address(router)));
         require(ok, "depositTo failed");
         vm.stopBroadcast();
 
@@ -112,12 +112,13 @@ contract WireReactive is DeployBaseScript {
         require(block.chainid == 5318007, "Lasna only");
         (uint256 pk,) = _deployer();
         address router = vm.parseJsonAddress(vm.readFile(BASE_JSON), ".router");
-        FirstOutReactive rc = FirstOutReactive(payable(vm.parseJsonAddress(vm.readFile(LASNA_JSON), ".firstOutReactive")));
+        FirstOutReactive rc =
+            FirstOutReactive(payable(vm.parseJsonAddress(vm.readFile(LASNA_JSON), ".firstOutReactive")));
         uint256 reserves = vm.envOr("REACTIVE_RESERVES_WEI", uint256(0.3 ether));
 
         vm.startBroadcast(pk);
         rc.setRouter(router);
-        (bool ok,) = address(0x8888888888888888888888888888888888888888).call{ value: reserves }(
+        (bool ok,) = address(0x8888888888888888888888888888888888888888).call{value: reserves}(
             abi.encodeWithSignature("depositTo(address)", address(rc))
         );
         require(ok, "depositTo failed");
@@ -133,7 +134,7 @@ contract DeployFactoryOnly is DeployBaseScript {
         require(block.chainid == 84532, "Base Sepolia only");
         (uint256 pk,) = _deployer();
         vm.startBroadcast(pk);
-        ExitAgentFactory factory = new ExitAgentFactory();
+        ExitAgentFactory factory = new ExitAgentFactory(address(0), bytes32(0));
         vm.stopBroadcast();
         vm.writeJson(vm.toString(address(factory)), BASE_JSON, ".factory");
         vm.writeJson(vm.toString(factory.implementation()), BASE_JSON, ".exitAgentImplementation");

@@ -1,0 +1,13 @@
+{
+  "callbackProxy": "0xCc780DdE33f56f55dE778D42c930959374a4a068",
+  "chainId": 8453,
+  "deployBlock": 66034238,
+  "deployer": "0x02Df791F9be86f987402FF7BD94983D1Dd7d1E7F",
+  "exitAgentImplementation": "0x2f4aaaC474C8c7bCAc7a40cDcFAa93eEA53cd0BC",
+  "factory": "0x41a9fAcd0f6353cE3ae28880CD5fD7e3FAbD623c",
+  "market": "0x0000000000000000000000000000000000000000000000000000000000000000",
+  "pool": "0xb125E6687d4313864e53df431d5425969c15Eb2F",
+  "protocol": "compound",
+  "router": "0x480134c80EED05bFEb7ab7aF5CcC213BcBCc73dc",
+  "usdc": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+}

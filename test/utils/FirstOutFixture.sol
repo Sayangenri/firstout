@@ -51,8 +51,8 @@ abstract contract FirstOutFixture is Test {
         vm.prank(admin);
         pool.grantRole(borrowerRole, borrower);
 
-        factory = new ExitAgentFactory();
-        rc = new FirstOutReactive(BASE, address(pool), address(usdc), address(factory));
+        factory = new ExitAgentFactory(address(0), bytes32(0));
+        rc = new FirstOutReactive(BASE, 0, address(pool), address(usdc), bytes32(0), address(factory));
         router = new FirstOutRouter(IPayable(payable(PROXY)), address(rc), IExitAgentFactory(address(factory)));
         factory.setRouter(address(router));
         rc.setRouter(address(router));

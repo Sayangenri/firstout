@@ -9,9 +9,13 @@ import {ExitAgent} from "./ExitAgent.sol";
 
 /// @title ExitAgentFactory
 /// @notice Deploys one ExitAgent clone per (owner, pool, asset) and emits the registry events that
-///         FirstOutReactive (Lasna) subscribes to. It cannot touch existing agents.
+///         FirstOutReactive subscribes to. It cannot touch existing agents.
+/// @dev One factory per watched market. `implementation` is the protocol adapter (Aave V3 by default,
+///      or CometExitAgent / MorphoBlueExitAgent); `market` is the protocol's market id where it has one
+///      (Morpho Blue), else zero.
 contract ExitAgentFactory is IExitAgentFactory {
     address public immutable implementation;
+    bytes32 public immutable market;
     address public immutable deployer;
     address public router;
 
@@ -24,8 +28,11 @@ contract ExitAgentFactory is IExitAgentFactory {
     error RouterNotSet();
     error NotDeployer();
 
-    constructor() {
-        implementation = address(new ExitAgent());
+    /// @param implementation_ The adapter to clone; address(0) deploys the Aave V3 ExitAgent.
+    /// @param market_ The protocol market id (Morpho Blue), or zero.
+    constructor(address implementation_, bytes32 market_) {
+        implementation = implementation_ == address(0) ? address(new ExitAgent()) : implementation_;
+        market = market_;
         deployer = msg.sender;
     }
 

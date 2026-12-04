@@ -30,7 +30,7 @@ Every run, with explorer links, is in **[EVIDENCE.md](EVIDENCE.md)**. **[▶ Try
 
 ## Contents
 
-[The problem](#the-problem) · [Previous incidents](#previous-incidents) · [What FirstOut does](#what-firstout-does) · [How it works](#how-it-works) · [Why Reactive](#why-reactive) · [Contracts and addresses](#contracts-and-addresses) · [User rules](#user-rules) · [Security model](#security-model) · [Honest limits](#honest-limits) · [Run it locally](#run-it-locally) · [Verify a loop yourself](#verify-a-loop-yourself) · [Tests](#tests) · [Repository layout](#repository-layout) · [Credits](#credits)
+[The problem](#the-problem) · [Previous incidents](#previous-incidents) · [What FirstOut does](#what-firstout-does) · [How it works](#how-it-works) · [Why Reactive](#why-reactive) · [Supported lending protocols](#supported-lending-protocols) · [Contracts and addresses](#contracts-and-addresses) · [User rules](#user-rules) · [Security model](#security-model) · [Honest limits](#honest-limits) · [Run it locally](#run-it-locally) · [Verify a loop yourself](#verify-a-loop-yourself) · [Tests](#tests) · [Repository layout](#repository-layout) · [Credits](#credits)
 
 ## The problem
 
@@ -142,7 +142,7 @@ Source: [`deployments/base-sepolia.json`](deployments/base-sepolia.json), [`depl
 
 The first deployment (v1) is archived in [`deployments/v1/`](deployments/v1/). It's paused and its agents are disarmed. It revealed a fairness bug that was then fixed (see [EVIDENCE.md](EVIDENCE.md#fairness-between-lenders)).
 
-### Mainnet: listening on the real Aave V3 USDC market (unaudited)
+### Mainnet: listening on real Aave V3, Compound V3 and Morpho Blue markets (unaudited)
 
 The same FirstOut code also runs on **mainnet**, watching the **real Aave V3 USDC market on Base** from **Reactive mainnet**. No demo contracts are involved. Source: [`deployments/base-mainnet.json`](deployments/base-mainnet.json), [`deployments/reactive-mainnet.json`](deployments/reactive-mainnet.json), deployed with [`script/DeployMainnet.s.sol`](script/DeployMainnet.s.sol).
 
@@ -158,6 +158,16 @@ The same FirstOut code also runs on **mainnet**, watching the **real Aave V3 USD
 
 (The factory and the reactive contract share an address because each was the deployer's first transaction on its chain.)
 
+**Compound V3 and Morpho Blue** ([`deployments/compound-*`](deployments/), [`deployments/morpho-*`](deployments/)):
+
+| Contract | Compound V3 (cUSDCv3) | Morpho Blue (WETH/USDC market) |
+|---|---|---|
+| `FirstOutReactive` (Reactive mainnet) | [`0x82801a49…DB66`](https://reactscan.net/address/0x82801a4928B67b8131F500434457E618AFfFDB66) | [`0xA85b9cdD…C72F`](https://reactscan.net/address/0xA85b9cdDc5a43e0739CC5aAAAf18926D83B0C72F) |
+| `ExitAgentFactory` (Base) | [`0x41a9fAcd…623c`](https://basescan.org/address/0x41a9fAcd0f6353cE3ae28880CD5fD7e3FAbD623c) | [`0x48F74Ac2…7E79`](https://basescan.org/address/0x48F74Ac2E27A588EDa2D4615b3A337cfFc287E79) |
+| `FirstOutRouter` (Base) | [`0x480134c8…73dc`](https://basescan.org/address/0x480134c80EED05bFEb7ab7aF5CcC213BcBCc73dc) | [`0x61fEbFeB…8119`](https://basescan.org/address/0x61fEbFeB04A98DD70f2DEE96443Fead0861c8119) |
+| Listening agent (99%, no position) | [`0xf4dC1032…b44d`](https://basescan.org/address/0xf4dC10327Dc07219ecD57f0f8DFfEf24bcbFb44d) | [`0x2422ee79…38D8`](https://basescan.org/address/0x2422ee790EDCe7D9Db742b936C77cd6580eE38D8) |
+| Watched market (real, not ours) | Comet `0xb125…Eb2F` | Morpho Blue `0xBBBB…FFCb`, market `0x8793cf30…1bda` |
+
 **What it shows.** Aave Base USDC sits around 90% utilization today, so it isn't frozen. The armed agent holds no position and has a 99% threshold. Each real refill of 10,000 USDC or more therefore runs the full loop on mainnet, and the agent correctly declines: real Aave `Repay`/`Supply` on Base → `react()` on Reactive mainnet → callback → `ExitAgent` emits `Skipped(BelowThreshold)`. No user money is involved.
 
 **First mainnet loops** (all three transactions each, more in [EVIDENCE.md](EVIDENCE.md#mainnet-real-aave-v3-on-base--reactive-mainnet)):
@@ -170,6 +180,20 @@ The same FirstOut code also runs on **mainnet**, watching the **real Aave V3 USD
 **Tested against real Aave.** [`test/fork/AaveBaseFork.t.sol`](test/fork/AaveBaseFork.t.sol) runs the agent against the forked Base market: full exit after interest accrues, repeated partial exits with odd amounts (aToken rounding), and a skip at today's utilization. Run it with `BASE_MAINNET_RPC=https://mainnet.base.org forge test --match-path "test/fork/*"`.
 
 **Limits.** The contracts are **not audited**: don't arm a meaningful position. Every Aave USDC event (~110 per hour) costs the reactive contract a little REACT, so it listens only while funded. When the balance runs out it stops, and nothing else breaks.
+
+## Supported lending protocols
+
+FirstOut works with **three lending protocols**. Each is one *adapter*: an `ExitAgent` subclass that knows how to read the pool and withdraw for the owner, plus the matching event decoding in `FirstOutReactive`. The rules, the safety guarantees and the Router are shared.
+
+| Protocol | Adapter | Lender authorizes the agent with | Exit call (paid straight to the owner) | "Cash came back" events | Mainnet (Base) |
+|---|---|---|---|---|---|
+| **Aave V3** | [`ExitAgent`](contracts/base/ExitAgent.sol) | `aToken.approve(agent, …)` | `pool.withdraw(asset, amount, owner)` | `Repay` (cash only, not `useATokens`), `Supply`, filtered to the reserve | USDC market · live |
+| **Compound V3** | [`CometExitAgent`](contracts/base/CometExitAgent.sol) | `comet.allow(agent, true)` | `comet.withdrawFrom(owner, owner, base, amount)`, never more than the supply balance, so it can't open a borrow | `Supply` (repayments are supplies in Comet) | cUSDCv3 · live |
+| **Morpho Blue** | [`MorphoBlueExitAgent`](contracts/base/MorphoBlueExitAgent.sol) | `morpho.setAuthorization(agent, true)` | `morpho.withdraw(market, assets, 0, owner, owner)`, or by shares for a full exit | `Supply`, `Repay`, filtered to one market id | WETH/USDC market · live |
+
+**Tested against the real protocols.** [`test/fork/`](test/fork/) runs every adapter against the live Base mainnet markets (12 tests): full exits after interest accrues, partial and fixed-amount exits, no borrow ever opened, no exit without the lender's authorization, and a skip at today's utilization. [`test/Protocols.t.sol`](test/Protocols.t.sol) covers the reactive decoding for each protocol, including a fuzz test that `react()` never reverts on any log.
+
+**Adding another market** of a supported protocol is a deployment, not a code change: [`script/DeployProtocols.s.sol`](script/DeployProtocols.s.sol) (one factory, router and reactive contract per market). A new protocol is one adapter plus its event shape.
 
 ## User rules
 

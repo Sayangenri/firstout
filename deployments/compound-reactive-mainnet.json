@@ -1,0 +1,8 @@
+{
+  "chainId": 1597,
+  "deployBlock": 11385902,
+  "deployer": "0x02Df791F9be86f987402FF7BD94983D1Dd7d1E7F",
+  "firstOutReactive": "0x82801a4928B67b8131F500434457E618AFfFDB66",
+  "initialFunding": "500000000000000000",
+  "protocol": "compound"
+}

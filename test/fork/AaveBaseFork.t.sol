@@ -32,7 +32,7 @@ contract AaveBaseForkTest is Test {
             return;
         }
         vm.createSelectFork(rpc);
-        factory = new ExitAgentFactory();
+        factory = new ExitAgentFactory(address(0), bytes32(0));
         router = new FirstOutRouter(IPayable(payable(PROXY)), RVM, IExitAgentFactory(address(factory)));
         factory.setRouter(address(router));
     }

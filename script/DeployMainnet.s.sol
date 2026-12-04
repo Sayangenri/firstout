@@ -39,7 +39,7 @@ contract MainnetBase is MainnetScript {
         require(block.chainid == BASE_CHAIN, "Base mainnet only");
         uint256 pk = _pk();
         vm.startBroadcast(pk);
-        ExitAgentFactory factory = new ExitAgentFactory();
+        ExitAgentFactory factory = new ExitAgentFactory(address(0), bytes32(0));
         vm.stopBroadcast();
 
         string memory o = "base";
@@ -66,7 +66,7 @@ contract MainnetReactive is MainnetScript {
         uint256 funding = vm.envOr("REACTIVE_FUNDING_WEI", uint256(2 ether));
 
         vm.startBroadcast(pk);
-        FirstOutReactive rc = new FirstOutReactive{value: funding}(BASE_CHAIN, AAVE_POOL, USDC, factory);
+        FirstOutReactive rc = new FirstOutReactive{value: funding}(BASE_CHAIN, 0, AAVE_POOL, USDC, bytes32(0), factory);
         vm.stopBroadcast();
 
         string memory o = "reactive";

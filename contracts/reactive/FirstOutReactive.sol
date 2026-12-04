@@ -5,9 +5,9 @@ import {ISystemContract} from "@reactive/src/interfaces/ISystemContract.sol";
 import {IReactive} from "@reactive/src/interfaces/IReactive.sol";
 import {AbstractReactive} from "@reactive/src/base/AbstractReactive.sol";
 
-/// @title FirstOutReactive (Reactive Lasna)
-/// @notice Watches an Aave-style pool's Repay/Supply events for one reserve (cash returning to a frozen pool)
-///         and the ExitAgentFactory's registry events on Base Sepolia. On cash-in it selects eligible agents and
+/// @title FirstOutReactive
+/// @notice Watches one lending market's "cash came back" events (Aave V3 Repay/Supply, Compound V3 Supply,
+///         or Morpho Blue Repay/Supply for one market id) and the ExitAgentFactory's registry events. On cash-in it selects eligible agents and
 ///         requests ONE callback: FirstOutRouter.execute(address(0), agents, originBlock, originTx).
 /// @dev react() never reverts on data: unknown or malformed logs are ignored, duplicates are dropped,
 ///      and the callback request is wrapped in try/catch. A reverting react() is still billed.
@@ -19,6 +19,16 @@ contract FirstOutReactive is AbstractReactive {
         uint256(keccak256("AgentArmed(address,address,address,address,uint256,uint64)"));
     uint256 public constant UPDATED_TOPIC0 = uint256(keccak256("AgentUpdated(address,uint256,uint64,bool)"));
     uint256 public constant DISARMED_TOPIC0 = uint256(keccak256("AgentDisarmed(address)"));
+    // Compound V3 (Comet): a repayment is a Supply of the base asset. One base asset per Comet, so no topic filter.
+    uint256 public constant COMET_SUPPLY_TOPIC0 = uint256(keccak256("Supply(address,address,uint256)"));
+    // Morpho Blue: topic1 is the market id.
+    uint256 public constant MORPHO_SUPPLY_TOPIC0 =
+        uint256(keccak256("Supply(bytes32,address,address,uint256,uint256)"));
+    uint256 public constant MORPHO_REPAY_TOPIC0 = uint256(keccak256("Repay(bytes32,address,address,uint256,uint256)"));
+
+    uint8 public constant PROTOCOL_AAVE_V3 = 0;
+    uint8 public constant PROTOCOL_COMPOUND_V3 = 1;
+    uint8 public constant PROTOCOL_MORPHO_BLUE = 2;
 
     uint256 public constant MAX_BATCH_CAP = 20;
     uint64 public constant MIN_GAS_LIMIT = 200_000;
@@ -26,8 +36,12 @@ contract FirstOutReactive is AbstractReactive {
     uint256 public constant MAX_SCAN = 100;
 
     uint256 public immutable originChainId;
+    uint8 public immutable protocol;
     address public immutable pool;
+    /// @notice Aave: the reserve (asset) address. Compound V3: the base asset (not used as a filter).
     address public immutable reserve;
+    /// @notice Morpho Blue: the market id. Zero otherwise.
+    bytes32 public immutable marketId;
     address public immutable factory;
 
     struct Info {
@@ -63,19 +77,39 @@ contract FirstOutReactive is AbstractReactive {
         _;
     }
 
-    constructor(uint256 originChainId_, address pool_, address reserve_, address factory_) payable {
+    constructor(
+        uint256 originChainId_,
+        uint8 protocol_,
+        address pool_,
+        address reserve_,
+        bytes32 marketId_,
+        address factory_
+    ) payable {
+        if (protocol_ > PROTOCOL_MORPHO_BLUE) revert InvalidConfig();
         owner = msg.sender;
         originChainId = originChainId_;
+        protocol = protocol_;
         pool = pool_;
         reserve = reserve_;
+        marketId = marketId_;
         factory = factory_;
 
-        uint256 reserveTopic = uint256(uint160(reserve_));
-        uint256 poolTopic = uint256(uint160(pool_));
-        // Cash returning to the watched reserve
-        SYSTEM.subscribe(originChainId_, pool_, REPAY_TOPIC0, reserveTopic, REACTIVE_IGNORE, REACTIVE_IGNORE);
-        SYSTEM.subscribe(originChainId_, pool_, SUPPLY_TOPIC0, reserveTopic, REACTIVE_IGNORE, REACTIVE_IGNORE);
+        // Cash returning to the watched market
+        if (protocol_ == PROTOCOL_AAVE_V3) {
+            uint256 reserveTopic = uint256(uint160(reserve_));
+            SYSTEM.subscribe(originChainId_, pool_, REPAY_TOPIC0, reserveTopic, REACTIVE_IGNORE, REACTIVE_IGNORE);
+            SYSTEM.subscribe(originChainId_, pool_, SUPPLY_TOPIC0, reserveTopic, REACTIVE_IGNORE, REACTIVE_IGNORE);
+        } else if (protocol_ == PROTOCOL_COMPOUND_V3) {
+            SYSTEM.subscribe(
+                originChainId_, pool_, COMET_SUPPLY_TOPIC0, REACTIVE_IGNORE, REACTIVE_IGNORE, REACTIVE_IGNORE
+            );
+        } else {
+            uint256 idTopic = uint256(marketId_);
+            SYSTEM.subscribe(originChainId_, pool_, MORPHO_SUPPLY_TOPIC0, idTopic, REACTIVE_IGNORE, REACTIVE_IGNORE);
+            SYSTEM.subscribe(originChainId_, pool_, MORPHO_REPAY_TOPIC0, idTopic, REACTIVE_IGNORE, REACTIVE_IGNORE);
+        }
         // Registry (AgentArmed filtered to our pool: topic3)
+        uint256 poolTopic = uint256(uint160(pool_));
         SYSTEM.subscribe(originChainId_, factory_, ARMED_TOPIC0, REACTIVE_IGNORE, REACTIVE_IGNORE, poolTopic);
         SYSTEM.subscribe(originChainId_, factory_, UPDATED_TOPIC0, REACTIVE_IGNORE, REACTIVE_IGNORE, REACTIVE_IGNORE);
         SYSTEM.subscribe(originChainId_, factory_, DISARMED_TOPIC0, REACTIVE_IGNORE, REACTIVE_IGNORE, REACTIVE_IGNORE);
@@ -137,18 +171,9 @@ contract FirstOutReactive is AbstractReactive {
     }
 
     function _onPoolEvent(LogRecord memory log_) internal {
-        if (log_.opCode != 4 || log_.topic1 != uint256(uint160(reserve)) || log_.data.length != 64) {
-            return _ignore(log_, 4);
-        }
-        uint256 amount;
-        // Decode raw words only: abi.decode into bool/address/uint64 reverts on dirty bits, and react() must not.
-        if (log_.topic0 == REPAY_TOPIC0) {
-            (amount,) = abi.decode(log_.data, (uint256, uint256)); // data = (amount, useATokens)
-        } else if (log_.topic0 == SUPPLY_TOPIC0) {
-            (, amount) = abi.decode(log_.data, (uint256, uint256)); // data = (user, amount)
-        } else {
-            return _ignore(log_, 5);
-        }
+        (bool ok, uint256 amount) = _cashIn(log_);
+        if (!ok) return _ignore(log_, 4);
+        if (amount == 0) return _ignore(log_, 5);
         if (paused || router == address(0)) return _ignore(log_, 6);
 
         address[] memory selected = _select(amount);
@@ -169,6 +194,38 @@ contract FirstOutReactive is AbstractReactive {
             requested = true;
         } catch {}
         emit Dispatched(log_.txHash, selected.length, amount, requested);
+    }
+
+    /// @dev Decode the cash that came back from one protocol event. Raw words only: abi.decode into
+    ///      bool/address would revert on dirty bits, and react() must not revert.
+    ///      Returns ok=false for logs that don't match the watched market's shape.
+    function _cashIn(LogRecord memory log_) internal view returns (bool ok, uint256 amount) {
+        uint8 p = protocol;
+        if (p == PROTOCOL_AAVE_V3) {
+            if (log_.opCode != 4 || log_.topic1 != uint256(uint160(reserve)) || log_.data.length != 64) {
+                return (false, 0);
+            }
+            if (log_.topic0 == REPAY_TOPIC0) {
+                (uint256 amt, uint256 useATokens) = abi.decode(log_.data, (uint256, uint256)); // (amount, useATokens)
+                // Repaying with aTokens burns supply but brings no cash into the pool.
+                return (true, useATokens == 0 ? amt : 0);
+            }
+            if (log_.topic0 == SUPPLY_TOPIC0) {
+                (, amount) = abi.decode(log_.data, (uint256, uint256)); // (user, amount)
+                return (true, amount);
+            }
+            return (false, 0);
+        }
+        if (p == PROTOCOL_COMPOUND_V3) {
+            if (log_.opCode != 3 || log_.topic0 != COMET_SUPPLY_TOPIC0 || log_.data.length != 32) return (false, 0);
+            return (true, abi.decode(log_.data, (uint256))); // (amount)
+        }
+        if (
+            log_.opCode != 4 || log_.topic1 != uint256(marketId) || log_.data.length != 64
+                || (log_.topic0 != MORPHO_SUPPLY_TOPIC0 && log_.topic0 != MORPHO_REPAY_TOPIC0)
+        ) return (false, 0);
+        (amount,) = abi.decode(log_.data, (uint256, uint256)); // (assets, shares)
+        return (true, amount);
     }
 
     function _onFactoryEvent(LogRecord memory log_) internal {

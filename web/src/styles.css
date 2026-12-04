@@ -293,3 +293,14 @@ table.data tr:hover td { background: var(--paper); }
 .rev-chart .cross { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 3; }
 .rev-chart .dot { fill: var(--exit); stroke: var(--white); stroke-width: 2; }
 .rev-tip { position: absolute; top: 4px; transform: translateX(-50%); background: var(--ink); color: var(--white); font-family: var(--mono); font-size: 0.74rem; padding: 6px 9px; pointer-events: none; white-space: nowrap; }
+
+/* protocols */
+.proto-logo { display: inline-block; vertical-align: middle; object-fit: contain; }
+.proto-mono { display: inline-grid; place-items: center; vertical-align: middle; background: var(--ink); color: var(--white); font-family: var(--mono); font-weight: 500; }
+.proto-strip { display: flex; flex-wrap: wrap; gap: 10px; }
+.proto-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border: 2px solid var(--ink); background: var(--white); text-decoration: none; font-weight: 600; }
+.proto-chip:hover { border-color: var(--exit); color: var(--ink); }
+.proto-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.proto-title { display: flex; align-items: center; gap: 10px; }
+.proto-cell { display: flex; align-items: center; gap: 8px; }
+@media (max-width: 980px) { .proto-grid { grid-template-columns: 1fr; } }

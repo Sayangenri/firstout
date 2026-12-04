@@ -147,7 +147,7 @@ contract FactoryTest is FirstOutFixture {
     }
 
     function test_setRouter_onceAndOnlyDeployer() public {
-        ExitAgentFactory f = new ExitAgentFactory();
+        ExitAgentFactory f = new ExitAgentFactory(address(0), bytes32(0));
         vm.prank(alice);
         vm.expectRevert(ExitAgentFactory.NotDeployer.selector);
         f.setRouter(address(1));
@@ -157,7 +157,7 @@ contract FactoryTest is FirstOutFixture {
     }
 
     function test_createBeforeRouterReverts() public {
-        ExitAgentFactory f = new ExitAgentFactory();
+        ExitAgentFactory f = new ExitAgentFactory(address(0), bytes32(0));
         FirstOutTypes.Rules memory r = _rules(0, FirstOutTypes.MODE_ALL, 0, 0);
         vm.expectRevert(ExitAgentFactory.RouterNotSet.selector);
         f.createAgent(address(pool), address(usdc), address(aToken), r);

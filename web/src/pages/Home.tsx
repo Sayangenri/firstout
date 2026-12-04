@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useApi } from "../hooks.ts";
+import { ProtocolStrip } from "../components/ProtocolLogo.tsx";
 
 type EvidenceSummary = {
   summary: { delivered: number; total: number; timestamp: { p50: number; p95: number }; blocks: { p50: number; p95: number } } | null;
@@ -22,6 +23,8 @@ export function Home() {
             <Link className="btn exit big" to="/try">Try it live <span className="arrow">→</span></Link>
             <a className="btn big" href="#how">How it works</a>
           </div>
+          <p className="small muted" style={{ margin: "22px 0 8px" }}>Live on mainnet for</p>
+          <ProtocolStrip />
         </div>
         <aside className="ledger" aria-label="Recent incidents">
           <div className="ledger-row">
@@ -95,7 +98,7 @@ export function Home() {
             <li><strong>Not new liquidity.</strong> It's a race. FirstOut gives small lenders the speed bots already have.</li>
             <li><strong>Not for borrowers.</strong> aTokens backing a loan can't be moved.</li>
             <li><strong>Not custodial.</strong> Your aUSDC stays in your wallet until the exit pays you.</li>
-            <li><strong>Not mainnet.</strong> The demo pool has Aave V3's interface, but borrowing has no collateral and there's no interest.</li>
+            <li><strong>Not audited.</strong> The demo pool has Aave V3's interface, but borrowing has no collateral and there's no interest. The mainnet agents on Aave V3, Compound V3 and Morpho Blue hold no money.</li>
           </ul>
         </div>
       </section>
