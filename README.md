@@ -15,12 +15,14 @@
 |---|---|---|
 | Base Sepolia [`0x23458166…0823`](https://sepolia.basescan.org/tx/0x23458166ef26bc458a540ee4f4b7b83aed20440146c9be42a6d8cb10c8500823) | Reactive Lasna [`0x94c73591…f5cf`](https://lasna.reactscan.net/tx/0x94c7359105b062ad43a82685e4879b37cc879abbcb62a6827439c45b8924f5cf) | Base Sepolia [`0xe029e109…ad22`](https://sepolia.basescan.org/tx/0xe029e109bfb19cf64a82d2f1497720bbba3712a9454713adee95a9fb5957ad22) |
 
-### Measured latency over the full loop (24/24 live runs delivered)
+### Measured latency over the full loop (36/36 live runs delivered)
 
 | | p50 | p95 | max |
 |---|---|---|---|
-| Origin block → callback block, **block timestamps** | **1 s** | **2 s** | 2 s |
-| Origin block → callback block, **block count × 0.2 s** | **1.0 s** | **1.4 s** | 1.4 s |
+| Origin block → callback block, **block timestamps** | **1 s** | **2 s** | 3 s |
+| Origin block → callback block, **block count × 0.2 s** | **1.2 s** | **2.6 s** | 2.6 s |
+
+**How it's measured:** both ends are on Base Sepolia. Latency is the callback block's timestamp minus the origin `Repay` block's timestamp. Base timestamps are whole seconds but blocks come every 200 ms, so we also report block distance × 0.2 s. Runs are produced by `scripts/live-loop.ts` and recorded in [evidence/runs.jsonl](evidence/runs.jsonl).
 
 Every run, with explorer links, is in **[EVIDENCE.md](EVIDENCE.md)**. **[▶ Try it](#run-it-locally)** (local), or verify a loop yourself in 2 minutes ([how](#verify-a-loop-yourself)).
 
@@ -118,7 +120,7 @@ Details, including the event and topic table, callback payload format and gas nu
 ## Why Reactive
 
 - **No keeper, bot or server in the execution path.** One on-chain contract on Reactive Lasna subscribes to the pool's events, keeps the registry of armed agents (built from the factory's events), and dispatches. Nobody has to run, fund or trust an off-chain bot.
-- **About 1 s from event to action.** Measured over the *full* loop, from the origin block to the callback block on Base Sepolia: p50 1 s, p95 2 s ([evidence](EVIDENCE.md)).
+- **About 1 s from event to action.** Measured over the *full* loop, from the origin block to the callback block on Base Sepolia: p50 1 s, p95 2 s by timestamp; 1.2 s / 2.6 s by block count over 36 runs ([evidence](EVIDENCE.md)).
 - **One callback serves every armed lender.** The reactive contract batches agents into a single `Router.execute`. Only one contract on Base pays for callbacks, and only one contract checks the Reactive identity.
 - **Filtering happens in the network.** Repays on other reserves never reach `react()`, so they cost nothing (proven with Reactive MCP `trace_origin_event`, [spike S5](spike/RESULTS.md#s5-topic-filtering)).
 
