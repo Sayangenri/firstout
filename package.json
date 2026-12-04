@@ -7,6 +7,7 @@
     "health": "tsx scripts/health.ts",
     "live-loop": "tsx scripts/live-loop.ts",
     "seed": "tsx scripts/seed-demo.ts",
+    "add-lenders": "tsx scripts/add-lenders.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test:ts": "node --import tsx --test scripts/lib/*.test.ts",
     "server": "pnpm --dir server start",

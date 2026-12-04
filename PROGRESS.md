@@ -111,6 +111,19 @@
   Reconciled three ways: router exits = pool withdrawals by agents = the on-chain `exitedTotal` sum = 32 exits / 12,824 dUSDC.
 
   **Bug found and fixed:** the load-balanced public RPC omitted the newest logs on one backend, so the poller skipped 3 withdrawals (900 dUSDC). Both pollers now re-scan a 600-block overlap and de-duplicate by (tx, logIndex).
+- 2026-12-04: **Three more independent lenders** (each its own testnet wallet, funded from the owner's 0.03 Base Sepolia ETH; `scripts/add-lenders.ts`). Each supplied and created its own agent with different rules:
+  - lender3 (`0x54C5…874B`): 95% threshold, ALL;
+  - lender4 (`0x9BE4…5F87`): 90%, 50% of position;
+  - lender5 (`0x99B3…795E`): 85%, fixed max 500, minimum chunk 50.
+
+  The Reactive contract was topped up with 2.2 lREACT (≈75 reactions left).
+
+  Live results:
+  - 12 more evidence loops (36 total, all delivered). With 6 agents the p95 is 2.6 s by block count.
+  - Rules are visible on-chain: lender5's 500 cap split refills 500+102 and 400+254.
+  - Two races: with a 3 s delay FirstOut won; with a 0 ms delay the manual withdraw won (honest "it's a race").
+
+  Analytics now shows 6 agents / 6 armed / 6 on Lasna and 7 lenders. It reconciles at 47 exits / 18,409 dUSDC. Skip reasons now include BelowThreshold (12): the lenders' large supplies pushed utilization under their thresholds.
 - **Budget after Phase 3:**
   - Deployer: ~0.06 lREACT and ~0.0019 Base ETH.
   - v2 Reactive contract: ~0.5 lREACT reserves plus 0.15 balance, about 20–40 reactions.
