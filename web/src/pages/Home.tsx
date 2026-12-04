@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useApi } from "../hooks.ts";
 import { ProtocolStrip } from "../components/ProtocolLogo.tsx";
+import { MainnetProof } from "../components/MainnetProof.tsx";
 
 type EvidenceSummary = {
   summary: { delivered: number; total: number; timestamp: { p50: number; p95: number }; blocks: { p50: number; p95: number } } | null;
@@ -16,8 +17,8 @@ export function Home() {
           <p className="kicker">Emergency exit for lenders · Reactive Network</p>
           <h1>When a lending pool freezes, the first wallet out gets paid.</h1>
           <p className="lead">
-            FirstOut watches a frozen Aave-style pool. When a borrower repays, it withdraws your deposit to your own
-            wallet about one second later. There's no bot to run, and it never holds your funds.
+            When cash comes back into a frozen pool, FirstOut withdraws your deposit to your own wallet about one
+            second later. No bot to run, and it never holds your funds.
           </p>
           <div className="cta">
             <Link className="btn exit big" to="/try">Try it live <span className="arrow">→</span></Link>
@@ -43,6 +44,8 @@ export function Home() {
           </div>
         </aside>
       </section>
+
+      <MainnetProof />
 
       <section className="section-rule">
         <h2>Measured on testnet</h2>

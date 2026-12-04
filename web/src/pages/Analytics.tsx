@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { explorer, fmtUsd, short } from "../config.ts";
 import { useApi } from "../hooks.ts";
@@ -61,7 +61,22 @@ function Bars({ rows, unit, tone = "ink" }: { rows: { label: string; value: numb
 const usd = (raw: string) => Number(raw) / 1e6;
 const tx = (n: number) => `${n} tx${n === 1 ? "" : "s"}`;
 
+const TABS = [
+  { id: "revenue", label: "Revenue" },
+  { id: "mainnet", label: "Mainnet" },
+  { id: "testnet", label: "Testnet demo" },
+  { id: "activity", label: "Activity" },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
+const fromHash = (): Tab => (TABS.find((t) => `#${t.id}` === window.location.hash)?.id ?? "revenue");
+
 export function Analytics() {
+  const [tab, setTab] = useState<Tab>(fromHash);
+  useEffect(() => {
+    const on = () => setTab(fromHash());
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
   const q = useApi<Resp>("/api/analytics", 10_000);
   const d = q.data;
   const now = Math.floor(Date.now() / 1000);
@@ -69,21 +84,30 @@ export function Analytics() {
   return (
     <>
       <h1>Analytics</h1>
-      <p className="lead">
-        Everything that has happened in FirstOut, indexed live: the testnet demo market (Base Sepolia × Reactive Lasna) and the mainnet deployment on the real Aave V3 market (Base × Reactive mainnet).
-      </p>
-      {q.error && <div className="msg alarm">Couldn't load analytics: {(q.error as Error).message}</div>}
-      {!d && !q.error && <p className="muted">Indexing the chain… this takes a few seconds after the server starts.</p>}
+      <p className="lead">Live numbers from the chain: the revenue model, mainnet on Aave, Compound and Morpho, and the testnet demo.</p>
+      <nav className="tabs" role="tablist" aria-label="Analytics sections">
+        {TABS.map((t) => (
+          <a key={t.id} href={`#${t.id}`} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""}>
+            {t.label}
+          </a>
+        ))}
+      </nav>
+
+      {tab === "mainnet" && <Mainnet />}
+
+      {tab !== "mainnet" && q.error && <div className="msg alarm">Couldn't load analytics: {(q.error as Error).message}</div>}
+      {tab !== "mainnet" && !d && !q.error && <p className="muted">Indexing the chain… this takes a few seconds after the server starts.</p>}
 
       {d && (
         <>
-          <Revenue data={d.revenue} />
+          {tab === "revenue" && <Revenue data={d.revenue} />}
 
-          <Mainnet />
+          {tab === "testnet" && (
+            <>
 
           {/* ---------------------------------------------------------------- agents */}
           <section className="section-rule">
-            <h2>Agents</h2>
+            <h2>Agents · testnet demo</h2>
             <div className="figures" style={{ marginBottom: 24 }}>
             <div className="figure"><div className="v">{d.agents.created}</div><div className="l">agents created · {d.agents.armedNow} armed now</div></div>
             <div className="figure"><div className="v">{fmtUsd(d.firstout.exitedTotal, 0)}</div><div className="l">dUSDC exited by FirstOut</div></div>
@@ -221,9 +245,14 @@ export function Analytics() {
             </div>
           </section>
 
+            </>
+          )}
+
+          {tab === "activity" && (
+            <>
           {/* ---------------------------------------------------------------- funding */}
           <section className="section-rule">
-            <h2>Running costs</h2>
+            <h2>Running costs · testnet</h2>
             <div className="panel">
               <dl className="kv" style={{ padding: "4px 16px" }}>
                 <dt>Reactive contract (Lasna): reserves + balance</dt>
@@ -240,7 +269,7 @@ export function Analytics() {
 
           {/* ---------------------------------------------------------------- activity */}
           <section className="section-rule">
-            <h2>Latest activity</h2>
+            <h2>Latest activity · testnet</h2>
             <div className="panel table-wrap">
               <table className="data">
                 <thead><tr><th>Block</th><th>Event</th><th>Amount</th><th>Account</th><th>Tx</th></tr></thead>
@@ -261,6 +290,8 @@ export function Analytics() {
             </div>
             <p className="small muted">Indexed blocks {d.indexedFromBlock.toLocaleString()} → {d.indexedToBlock.toLocaleString()} on Base Sepolia. Refreshes every 10 s.</p>
           </section>
+            </>
+          )}
         </>
       )}
     </>

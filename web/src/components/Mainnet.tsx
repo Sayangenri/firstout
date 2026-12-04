@@ -77,9 +77,7 @@ export function Mainnet() {
     <section className="section-rule">
       <h2>Mainnet · real lending markets on Base</h2>
       <p className="lead" style={{ marginTop: 0 }}>
-        The same contracts, watching the <strong>real Aave V3, Compound V3 and Morpho Blue USDC markets on Base</strong> from{" "}
-        <strong>Reactive mainnet</strong>. Each listening agent has a 99% threshold, so every big refill runs the full loop and the agent correctly declines. Each one has also made a real exit with a 1 USDC test position.
-        The testnet demo numbers on the rest of this page are unchanged.
+        Real Aave V3, Compound V3 and Morpho Blue markets on Base, watched from Reactive mainnet. Agents listen at a 99% threshold; each also made one real exit with a 1 USDC test position.
       </p>
       {q.error && <div className="msg alarm">Couldn't load mainnet data: {(q.error as Error).message}</div>}
       {!d && !q.error && <p className="muted">Reading Base and Reactive mainnet…</p>}

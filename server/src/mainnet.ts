@@ -196,6 +196,11 @@ async function summarize(s: Stack) {
       outcome: ex.length ? `exited ${(Number(ex.reduce((a, x) => a + x.exited, 0n)) / 1e6).toFixed(6)} USDC` : sk.length ? `skipped: ${SKIP_REASONS[sk[0].reason] ?? sk[0].reason}` : "no attempt",
     });
   }
+  // Every real exit (not limited to the recent loops), so a protocol's exits never scroll out of view.
+  const exits = st.batches.flatMap((b) => {
+    const won = st.attempts.filter((x) => x.originTx.toLowerCase() === b.originTx.toLowerCase() && x.success && x.exited > 0n);
+    return won.length ? [{ callbackTx: b.tx, block: b.block, amount: won.reduce((a, x) => a + x.exited, 0n).toString(), latencyBlocksS: (b.block - b.originBlock) * BASE_BLOCK_S }] : [];
+  });
   const lat = st.batches.map((b) => (b.block - b.originBlock) * BASE_BLOCK_S);
   const skipReasons: Record<string, number> = {};
   for (const k of st.skips) skipReasons[SKIP_REASONS[k.reason] ?? `${k.reason}`] = (skipReasons[SKIP_REASONS[k.reason] ?? `${k.reason}`] ?? 0) + 1;
@@ -226,6 +231,7 @@ async function summarize(s: Stack) {
       gasPaidEth: formatEther(cbWei),
       latencyBlocksS: lat.length ? { p50: percentile(lat, 50), p95: percentile(lat, 95), n: lat.length } : null,
     },
+    exits,
     loops,
     latencies: lat,
   };

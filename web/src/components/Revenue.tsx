@@ -92,9 +92,8 @@ export function Revenue({ data }: { data: RevenueData }) {
     <section className="section-rule">
       <h2>Revenue · testnet demo</h2>
       <div className="msg">
-        <strong>Today the contracts charge nothing</strong>, and every token here is testnet dUSDC with no value.
-        This section applies a <strong>proposed success fee</strong> to the real exits below. The fee is a cut of what
-        an agent withdraws, charged only when it actually gets a lender's money out. A skipped or failed exit pays nothing.
+        <strong>Model, not earnings:</strong> the contracts charge no fee today and dUSDC has no value. Below, a proposed
+        success fee is applied to the real testnet exits. It's charged only when an agent actually gets money out.
       </div>
 
       <div className="panel" style={{ marginTop: 16 }}>
