@@ -143,6 +143,31 @@ async function agentLive(agent: Address, owner: Address): Promise<AgentLive | nu
   }
 }
 
+// ------------------------------------------------------------------ callback gas actually paid (receipts, cached)
+
+/** Each Batch log sits in one callback tx on Base. Its gas is paid from the Router's callback reserves, so
+ *  gasUsed × effectiveGasPrice is FirstOut's measured running cost per refill on the destination chain. */
+const receiptCache = new Map<string, { gasUsed: bigint; wei: bigint }>();
+async function callbackCosts(txs: Hex[]) {
+  const missing = [...new Set(txs)].filter((h) => !receiptCache.has(h));
+  for (let i = 0; i < missing.length; i += 10) {
+    await Promise.all(
+      missing.slice(i, i + 10).map(async (hash) => {
+        try {
+          const r = await baseClient.getTransactionReceipt({ hash });
+          receiptCache.set(hash, { gasUsed: r.gasUsed, wei: r.gasUsed * r.effectiveGasPrice });
+        } catch {
+          /* retried next request */
+        }
+      }),
+    );
+  }
+  const got = [...new Set(txs)].map((h) => receiptCache.get(h)).filter((x): x is { gasUsed: bigint; wei: bigint } => !!x);
+  const wei = got.reduce((a, b) => a + b.wei, 0n);
+  const gas = got.reduce((a, b) => a + b.gasUsed, 0n);
+  return { measured: got.length, gasUsed: gas.toString(), ethPaid: formatEther(wei), avgGas: got.length ? Number(gas / BigInt(got.length)) : null };
+}
+
 // ------------------------------------------------------------------ aggregate
 
 const sum = (xs: bigint[]) => xs.reduce((a, b) => a + b, 0n);
@@ -170,6 +195,12 @@ export async function analytics() {
   ]);
 
   const lives = await Promise.all(store.agents.map((a) => agentLive(a.agent, a.owner)));
+  const costs = await callbackCosts(store.batches.map((b) => b.tx));
+  const ownerOf = new Map(store.agents.map((a) => [a.agent.toLowerCase(), a.owner]));
+  const exits = store.attempts
+    .filter((x) => x.success && x.exited > 0n)
+    .sort((a, b) => a.block - b.block)
+    .map((x) => ({ block: x.block, tx: x.tx, agent: x.agent, owner: ownerOf.get(x.agent.toLowerCase()) ?? x.agent, amount: s(x.exited) }));
   const skipReasonCounts: Record<string, number> = {};
   for (const k of store.skips) skipReasonCounts[SKIP_REASONS[k.reason] ?? `reason ${k.reason}`] = (skipReasonCounts[SKIP_REASONS[k.reason] ?? `reason ${k.reason}`] ?? 0) + 1;
 
@@ -253,6 +284,9 @@ export async function analytics() {
       reactive: { balance: rcBal === null ? null : formatEther(rcBal), reserves: rcRes === null ? null : formatEther(rcRes), debt: rcDebt === null ? null : formatEther(rcDebt) },
       router: { reserves: rRes === null ? null : formatEther(rRes), debt: rDebt === null ? null : formatEther(rDebt) },
     },
+    /** Inputs for the revenue model. FirstOut's contracts charge no fee today; the page applies a proposed
+     *  success fee to these real exits and sets it against the real callback gas below. */
+    revenue: { exits, callbacks: { count: store.batches.length, ...costs } },
     recent,
   };
 }

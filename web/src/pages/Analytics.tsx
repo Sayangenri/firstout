@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { Link } from "react-router-dom";
 import { explorer, fmtUsd, short } from "../config.ts";
 import { useApi } from "../hooks.ts";
+import { Revenue, type RevenueData } from "../components/Revenue.tsx";
 
 type Flow = { count: number; total: string };
 type AgentRow = {
@@ -36,6 +37,7 @@ type Resp = {
     latencyBlocksS: { p50: number; p95: number; max: number; n: number } | null;
   };
   funding: { reactive: { balance: string | null; reserves: string | null; debt: string | null }; router: { reserves: string | null; debt: string | null } };
+  revenue: RevenueData;
   recent: { block: number; tx: string; type: string; amount: string | null; who: string; viaFirstOut: boolean }[];
 };
 
@@ -74,50 +76,17 @@ export function Analytics() {
 
       {d && (
         <>
-          <div className="figures">
+          <Revenue data={d.revenue} />
+
+          {/* ---------------------------------------------------------------- agents */}
+          <section className="section-rule">
+            <h2>Agents</h2>
+            <div className="figures" style={{ marginBottom: 24 }}>
             <div className="figure"><div className="v">{d.agents.created}</div><div className="l">agents created · {d.agents.armedNow} armed now</div></div>
             <div className="figure"><div className="v">{fmtUsd(d.firstout.exitedTotal, 0)}</div><div className="l">dUSDC exited by FirstOut</div></div>
             <div className="figure"><div className="v">{d.firstout.successfulExits}<span className="muted small"> / {d.firstout.exitAttempts}</span></div><div className="l">successful exits / exit attempts</div></div>
             <div className="figure"><div className="v">{d.firstout.latencyBlocksS ? `${d.firstout.latencyBlocksS.p50.toFixed(1)}s` : "—"}</div><div className="l">median repay → exit (p95 {d.firstout.latencyBlocksS?.p95.toFixed(1) ?? "—"}s)</div></div>
           </div>
-
-          {/* ---------------------------------------------------------------- money */}
-          <section className="section-rule">
-            <h2>Money in the pool</h2>
-            <div className="cols">
-              <div className="panel">
-                <div className="panel-head"><h3>Lifetime flows</h3><span className="mono small muted">dUSDC · since the pool was created</span></div>
-                <div className="panel-body">
-                  <Bars
-                    unit="dUSDC"
-                    rows={[
-                      { label: "Supplied by lenders", value: usd(d.pool.supplied.total), sub: tx(d.pool.supplied.count) },
-                      { label: "Borrowed", value: usd(d.pool.borrowed.total), sub: tx(d.pool.borrowed.count) },
-                      { label: "Repaid", value: usd(d.pool.repaid.total), sub: tx(d.pool.repaid.count) },
-                      { label: "Withdrawn (all)", value: usd(d.pool.withdrawn.total), sub: tx(d.pool.withdrawn.count) },
-                      { label: "…of which by FirstOut", value: usd(d.pool.withdrawnViaFirstOut.total), sub: tx(d.pool.withdrawnViaFirstOut.count) },
-                    ]}
-                  />
-                </div>
-              </div>
-              <div className="panel">
-                <div className="panel-head"><h3>Right now</h3></div>
-                <div className="panel-body">
-                  <dl className="kv">
-                    <dt>Utilization</dt><dd className="text">{d.pool.utilizationBps >= 10_000 ? <span className="tag alarm">100% · frozen</span> : `${(d.pool.utilizationBps / 100).toFixed(2)}%`}</dd>
-                    <dt>Cash available</dt><dd>{fmtUsd(d.pool.cash)}</dd>
-                    <dt>Borrowed (outstanding)</dt><dd>{fmtUsd(d.pool.debt)}</dd>
-                    <dt>Total supplied (daUSDC)</dt><dd>{fmtUsd(d.pool.supply)}</dd>
-                    <dt>Unique lenders · borrowers</dt><dd>{d.pool.uniqueLenders} · {d.pool.uniqueBorrowers}</dd>
-                  </dl>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* ---------------------------------------------------------------- agents */}
-          <section className="section-rule">
-            <h2>Agents</h2>
             <div className="cols">
               <div className="panel">
                 <div className="panel-head"><h3>Exited per lender</h3><span className="mono small muted">dUSDC</span></div>
@@ -171,6 +140,40 @@ export function Analytics() {
                   })}
                 </tbody>
               </table>
+            </div>
+          </section>
+
+          {/* ---------------------------------------------------------------- money */}
+          <section className="section-rule">
+            <h2>Money in the pool</h2>
+            <div className="cols">
+              <div className="panel">
+                <div className="panel-head"><h3>Lifetime flows</h3><span className="mono small muted">dUSDC · since the pool was created</span></div>
+                <div className="panel-body">
+                  <Bars
+                    unit="dUSDC"
+                    rows={[
+                      { label: "Supplied by lenders", value: usd(d.pool.supplied.total), sub: tx(d.pool.supplied.count) },
+                      { label: "Borrowed", value: usd(d.pool.borrowed.total), sub: tx(d.pool.borrowed.count) },
+                      { label: "Repaid", value: usd(d.pool.repaid.total), sub: tx(d.pool.repaid.count) },
+                      { label: "Withdrawn (all)", value: usd(d.pool.withdrawn.total), sub: tx(d.pool.withdrawn.count) },
+                      { label: "…of which by FirstOut", value: usd(d.pool.withdrawnViaFirstOut.total), sub: tx(d.pool.withdrawnViaFirstOut.count) },
+                    ]}
+                  />
+                </div>
+              </div>
+              <div className="panel">
+                <div className="panel-head"><h3>Right now</h3></div>
+                <div className="panel-body">
+                  <dl className="kv">
+                    <dt>Utilization</dt><dd className="text">{d.pool.utilizationBps >= 10_000 ? <span className="tag alarm">100% · frozen</span> : `${(d.pool.utilizationBps / 100).toFixed(2)}%`}</dd>
+                    <dt>Cash available</dt><dd>{fmtUsd(d.pool.cash)}</dd>
+                    <dt>Borrowed (outstanding)</dt><dd>{fmtUsd(d.pool.debt)}</dd>
+                    <dt>Total supplied (daUSDC)</dt><dd>{fmtUsd(d.pool.supply)}</dd>
+                    <dt>Unique lenders · borrowers</dt><dd>{d.pool.uniqueLenders} · {d.pool.uniqueBorrowers}</dd>
+                  </dl>
+                </div>
+              </div>
             </div>
           </section>
 

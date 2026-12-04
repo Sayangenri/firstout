@@ -280,3 +280,16 @@ table.data tr:hover td { background: var(--paper); }
 .bar-fill.amber { background: var(--amber); }
 .bar-value { font-size: 0.82rem; white-space: nowrap; }
 @media (max-width: 520px) { .bar-row2 { grid-template-columns: 1fr; gap: 4px; } }
+
+/* revenue */
+.rev-fee { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; }
+.rev-fee label { font-weight: 600; }
+.rev-fee-v { font-size: 1.4rem; min-width: 4.5ch; text-align: right; }
+.rev-chart { position: relative; }
+.rev-chart svg { width: 100%; height: auto; display: block; }
+.rev-chart .grid { stroke: var(--hair); stroke-width: 1; }
+.rev-chart .axis { font-family: var(--mono); font-size: 11px; fill: var(--ink-2); }
+.rev-chart .line { fill: none; stroke: var(--exit); stroke-width: 2; stroke-linejoin: round; }
+.rev-chart .cross { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 3; }
+.rev-chart .dot { fill: var(--exit); stroke: var(--white); stroke-width: 2; }
+.rev-tip { position: absolute; top: 4px; transform: translateX(-50%); background: var(--ink); color: var(--white); font-family: var(--mono); font-size: 0.74rem; padding: 6px 9px; pointer-events: none; white-space: nowrap; }
