@@ -13,6 +13,7 @@ import { ROOT, base, baseClient, borrower, lasnaClient, lasnaDeployment } from "
 import { agentActivity, evidence, poolStatus, recentCashIns, startCashInIndexer, trace } from "./indexer.ts";
 import { RateLimiter } from "./rateLimit.ts";
 import { analytics, startAnalyticsIndexer } from "./analytics.ts";
+import { mainnet, startMainnetTracker } from "./mainnet.ts";
 
 const PORT = Number(process.env.PORT ?? 8787);
 const limiter = new RateLimiter(Number(process.env.RATE_LIMIT_MS ?? 20_000), Number(process.env.GLOBAL_COOLDOWN_MS ?? 5_000));
@@ -76,6 +77,14 @@ app.get("/api/trace/:tx", async (c) => {
 });
 app.get("/api/recent", (c) => c.json(recent));
 app.get("/api/cash-ins", (c) => c.json(recentCashIns(30)));
+app.get("/api/mainnet", async (c) => {
+  try {
+    return c.json(await mainnet());
+  } catch (e) {
+    return c.json({ error: explainError(e) }, 502);
+  }
+});
+
 app.get("/api/analytics", async (c) => {
   try {
     return c.json(await analytics());
@@ -126,4 +135,5 @@ if (existsSync(dist)) {
 process.chdir(ROOT);
 startCashInIndexer();
 startAnalyticsIndexer();
+startMainnetTracker();
 serve({ fetch: app.fetch, port: PORT }, () => console.log(`FirstOut demo server on http://localhost:${PORT}`));

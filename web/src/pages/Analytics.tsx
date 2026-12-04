@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { explorer, fmtUsd, short } from "../config.ts";
 import { useApi } from "../hooks.ts";
 import { Revenue, type RevenueData } from "../components/Revenue.tsx";
+import { Mainnet } from "../components/Mainnet.tsx";
 
 type Flow = { count: number; total: string };
 type AgentRow = {
@@ -69,7 +70,7 @@ export function Analytics() {
     <>
       <h1>Analytics</h1>
       <p className="lead">
-        Everything that has happened in the demo market and in FirstOut, indexed live from Base Sepolia and Reactive Lasna.
+        Everything that has happened in FirstOut, indexed live: the testnet demo market (Base Sepolia × Reactive Lasna) and the mainnet deployment on the real Aave V3 market (Base × Reactive mainnet).
       </p>
       {q.error && <div className="msg alarm">Couldn't load analytics: {(q.error as Error).message}</div>}
       {!d && !q.error && <p className="muted">Indexing the chain… this takes a few seconds after the server starts.</p>}
@@ -77,6 +78,8 @@ export function Analytics() {
       {d && (
         <>
           <Revenue data={d.revenue} />
+
+          <Mainnet />
 
           {/* ---------------------------------------------------------------- agents */}
           <section className="section-rule">

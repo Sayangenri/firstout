@@ -142,6 +142,35 @@ Source: [`deployments/base-sepolia.json`](deployments/base-sepolia.json), [`depl
 
 The first deployment (v1) is archived in [`deployments/v1/`](deployments/v1/). It's paused and its agents are disarmed. It revealed a fairness bug that was then fixed (see [EVIDENCE.md](EVIDENCE.md#fairness-between-lenders)).
 
+### Mainnet: listening on the real Aave V3 USDC market (unaudited)
+
+The same FirstOut code also runs on **mainnet**, watching the **real Aave V3 USDC market on Base** from **Reactive mainnet**. No demo contracts are involved. Source: [`deployments/base-mainnet.json`](deployments/base-mainnet.json), [`deployments/reactive-mainnet.json`](deployments/reactive-mainnet.json), deployed with [`script/DeployMainnet.s.sol`](script/DeployMainnet.s.sol).
+
+| Contract | Chain | Address |
+|---|---|---|
+| `FirstOutReactive` (subscribed to Aave `Repay`/`Supply` for USDC) | Reactive mainnet (1597) | [`0x1Da9e2d7b9fb55b3419fAaEf3Ab55B11f95f405d`](https://reactscan.net/address/0x1Da9e2d7b9fb55b3419fAaEf3Ab55B11f95f405d) |
+| `ExitAgentFactory` | Base (8453) | [`0x1Da9e2d7b9fb55b3419fAaEf3Ab55B11f95f405d`](https://basescan.org/address/0x1Da9e2d7b9fb55b3419fAaEf3Ab55B11f95f405d) |
+| `ExitAgent` (implementation) | Base | [`0x79E832dc632F882CB97555e75678a0e42feCB84B`](https://basescan.org/address/0x79E832dc632F882CB97555e75678a0e42feCB84B) |
+| `FirstOutRouter` | Base | [`0x82801a4928B67b8131F500434457E618AFfFDB66`](https://basescan.org/address/0x82801a4928B67b8131F500434457E618AFfFDB66) |
+| Listening `ExitAgent` (99% threshold, 10,000 USDC minimum refill, no position) | Base | [`0x6512Ac1d9eD923014a0889bAA9da00555709D280`](https://basescan.org/address/0x6512Ac1d9eD923014a0889bAA9da00555709D280) |
+| Aave V3 Pool · USDC · aBasUSDC (real, not ours) | Base | `0xA238…d1c5` · `0x8335…2913` · `0x4e65…F0aB` |
+| Reactive callback proxy (official) | Base | `0xCc780DdE33f56f55dE778D42c930959374a4a068` |
+
+(The factory and the reactive contract share an address because each was the deployer's first transaction on its chain.)
+
+**What it shows.** Aave Base USDC sits around 90% utilization today, so it isn't frozen. The armed agent holds no position and has a 99% threshold. Each real refill of 10,000 USDC or more therefore runs the full loop on mainnet, and the agent correctly declines: real Aave `Repay`/`Supply` on Base → `react()` on Reactive mainnet → callback → `ExitAgent` emits `Skipped(BelowThreshold)`. No user money is involved.
+
+**First mainnet loops** (all three transactions each, more in [EVIDENCE.md](EVIDENCE.md#mainnet-real-aave-v3-on-base--reactive-mainnet)):
+
+| # | ① Real Aave `Supply` (Base) | Refill | ② `react()` (Reactive mainnet) | ③ Callback (Base) | Latency | Agent |
+|---|---|---|---|---|---|---|
+| 1 | [`0x6b1e4d95…69c8`](https://basescan.org/tx/0x6b1e4d9524b0e31c7cd575f83f335df6d5dbd8acf9a8e4176f43d61151ae69c8) | 13,151.88 USDC | [`0x40dff1eb…4e92`](https://reactscan.net/tx/0x40dff1eb43a37a34b1b9cceb6f17310a9b559af97147fb9269355c2a28ff4e92) | [`0xe57bbbd1…5d5d`](https://basescan.org/tx/0xe57bbbd121fe48b4b2fad83b946ea1da9d4e38fee11ec6e057db42ee0f255d5d) | 6 blocks = 1.2 s (1 s by timestamp) | `Skipped(BelowThreshold)` |
+| 2 | [`0x39a85fd4…c3c9`](https://basescan.org/tx/0x39a85fd45ee79d353278801893dc87298774650d6c4121c891ffb228fab2c3c9) | 90,426.51 USDC | [`0x39b9ef04…52ce`](https://reactscan.net/tx/0x39b9ef040229579007142b19dbc0dfe266051bf383935708e5b09c9c934752ce) | [`0xb2a64e56…ca41`](https://basescan.org/tx/0xb2a64e564690ffb546d0f1794c5af400ebd0aaf2911b73585e3f16beeab4ca41) | 9 blocks = 1.8 s (2 s by timestamp) | `Skipped(BelowThreshold)` |
+
+**Tested against real Aave.** [`test/fork/AaveBaseFork.t.sol`](test/fork/AaveBaseFork.t.sol) runs the agent against the forked Base market: full exit after interest accrues, repeated partial exits with odd amounts (aToken rounding), and a skip at today's utilization. Run it with `BASE_MAINNET_RPC=https://mainnet.base.org forge test --match-path "test/fork/*"`.
+
+**Limits.** The contracts are **not audited**: don't arm a meaningful position. Every Aave USDC event (~110 per hour) costs the reactive contract a little REACT, so it listens only while funded. When the balance runs out it stops, and nothing else breaks.
+
 ## User rules
 
 | Rule | Meaning | Default in the UI |

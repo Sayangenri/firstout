@@ -90,7 +90,7 @@ export function Revenue({ data }: { data: RevenueData }) {
 
   return (
     <section className="section-rule">
-      <h2>Revenue</h2>
+      <h2>Revenue · testnet demo</h2>
       <div className="msg">
         <strong>Today the contracts charge nothing</strong>, and every token here is testnet dUSDC with no value.
         This section applies a <strong>proposed success fee</strong> to the real exits below. The fee is a cut of what

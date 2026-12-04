@@ -85,6 +85,7 @@ export const abi = {
 export const events = {
   dispatched: parseAbiItem("event Dispatched(uint256 indexed originTx, uint256 agentCount, uint256 amount, bool requested)"),
   noEligible: parseAbiItem("event NoEligibleAgents(uint256 indexed originTx, uint256 amount)"),
+  ignored: parseAbiItem("event Ignored(uint256 indexed topic0, uint256 indexed originTx, uint8 code)"),
   batch: parseAbiItem("event Batch(bytes32 indexed originTx, uint256 originBlock, uint256 agents)"),
   repay: parseAbiItem("event Repay(address indexed reserve, address indexed user, address indexed repayer, uint256 amount, bool useATokens)"),
   withdraw: parseAbiItem("event Withdraw(address indexed reserve, address indexed user, address indexed to, uint256 amount)"),
