@@ -4,6 +4,7 @@ import { useAccount, useWriteContract } from "wagmi";
 import { ConnectButton } from "../components/Layout.tsx";
 import { TxAction } from "../components/TxAction.tsx";
 import { AgentActivity } from "../components/AgentActivity.tsx";
+import { MainnetArm } from "../components/MainnetArm.tsx";
 import { abi, addresses, AMOUNT_MODE, explorer, fmtUsd, short } from "../config.ts";
 import { useMe } from "../hooks.ts";
 
@@ -32,6 +33,31 @@ function describeRules(f: RulesForm): [string, string][] {
 }
 
 export function Arm() {
+  const [net, setNet] = useState<"testnet" | "mainnet">(() => (window.location.hash === "#mainnet" ? "mainnet" : "testnet"));
+  const pick = (n: "testnet" | "mainnet") => {
+    setNet(n);
+    window.history.replaceState(null, "", n === "mainnet" ? "#mainnet" : "#testnet");
+  };
+  const switcher = (
+    <div className="seg net-switch" role="tablist" aria-label="Network">
+      <button className={net === "testnet" ? "on" : ""} onClick={() => pick("testnet")}>Testnet demo · free</button>
+      <button className={net === "mainnet" ? "on" : ""} onClick={() => pick("mainnet")}>Mainnet · real money</button>
+    </div>
+  );
+  if (net === "mainnet") {
+    return (
+      <>
+        <p className="kicker">Arm FirstOut</p>
+        <h1>Set up your exit once.</h1>
+        {switcher}
+        <MainnetArm />
+      </>
+    );
+  }
+  return <TestnetArm switcher={switcher} />;
+}
+
+function TestnetArm({ switcher }: { switcher: React.ReactNode }) {
   const { isConnected } = useAccount();
   const me = useMe();
   const { writeContractAsync } = useWriteContract();
@@ -48,6 +74,7 @@ export function Arm() {
     <>
       <p className="kicker">Arm FirstOut</p>
       <h1>Set up your exit once.</h1>
+      {switcher}
       <div className="msg amber">
         <strong>Lenders only.</strong> FirstOut withdraws what you <em>supplied</em>. If your aTokens back a loan, the
         pool won't let them move. It's a race: FirstOut makes you as fast as a bot, but it can't create cash that isn't there.

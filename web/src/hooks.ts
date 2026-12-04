@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAccount, useReadContracts } from "wagmi";
+import { baseSepolia } from "wagmi/chains";
 import { abi, addresses, ZERO } from "./config.ts";
 import type { Address } from "viem";
 
@@ -9,10 +10,10 @@ export type PoolStatus = { cash: string; debt: string; supply: string; utilizati
 export function usePool() {
   const q = useReadContracts({
     contracts: [
-      { address: addresses.pool, abi: abi.pool, functionName: "availableLiquidity", args: [addresses.usdc] },
-      { address: addresses.pool, abi: abi.pool, functionName: "totalDebt", args: [addresses.usdc] },
-      { address: addresses.pool, abi: abi.pool, functionName: "utilizationBps", args: [addresses.usdc] },
-      { address: addresses.aToken, abi: abi.erc20, functionName: "totalSupply" },
+      { chainId: baseSepolia.id, address: addresses.pool, abi: abi.pool, functionName: "availableLiquidity", args: [addresses.usdc] },
+      { chainId: baseSepolia.id, address: addresses.pool, abi: abi.pool, functionName: "totalDebt", args: [addresses.usdc] },
+      { chainId: baseSepolia.id, address: addresses.pool, abi: abi.pool, functionName: "utilizationBps", args: [addresses.usdc] },
+      { chainId: baseSepolia.id, address: addresses.aToken, abi: abi.erc20, functionName: "totalSupply" },
     ],
     query: { refetchInterval: 2_000 },
   });
@@ -32,10 +33,10 @@ export function useMe() {
   const me = (address ?? ZERO) as Address;
   const base = useReadContracts({
     contracts: [
-      { address: addresses.usdc, abi: abi.erc20, functionName: "balanceOf", args: [me] },
-      { address: addresses.aToken, abi: abi.erc20, functionName: "balanceOf", args: [me] },
-      { address: addresses.factory, abi: abi.factory, functionName: "agentOf", args: [me, addresses.pool, addresses.usdc] },
-      { address: addresses.usdc, abi: abi.erc20, functionName: "lastFaucet", args: [me] },
+      { chainId: baseSepolia.id, address: addresses.usdc, abi: abi.erc20, functionName: "balanceOf", args: [me] },
+      { chainId: baseSepolia.id, address: addresses.aToken, abi: abi.erc20, functionName: "balanceOf", args: [me] },
+      { chainId: baseSepolia.id, address: addresses.factory, abi: abi.factory, functionName: "agentOf", args: [me, addresses.pool, addresses.usdc] },
+      { chainId: baseSepolia.id, address: addresses.usdc, abi: abi.erc20, functionName: "lastFaucet", args: [me] },
     ],
     query: { enabled: !!address, refetchInterval: 3_000 },
   });
@@ -44,11 +45,11 @@ export function useMe() {
   const a = hasAgent ? agent : (ZERO as Address);
   const agentQ = useReadContracts({
     contracts: [
-      { address: a, abi: abi.agent, functionName: "armed" },
-      { address: a, abi: abi.agent, functionName: "rules" },
-      { address: a, abi: abi.agent, functionName: "exitedTotal" },
-      { address: addresses.aToken, abi: abi.erc20, functionName: "allowance", args: [me, a] },
-      { address: a, abi: abi.agent, functionName: "exitableAmount" },
+      { chainId: baseSepolia.id, address: a, abi: abi.agent, functionName: "armed" },
+      { chainId: baseSepolia.id, address: a, abi: abi.agent, functionName: "rules" },
+      { chainId: baseSepolia.id, address: a, abi: abi.agent, functionName: "exitedTotal" },
+      { chainId: baseSepolia.id, address: addresses.aToken, abi: abi.erc20, functionName: "allowance", args: [me, a] },
+      { chainId: baseSepolia.id, address: a, abi: abi.agent, functionName: "exitableAmount" },
     ],
     query: { enabled: hasAgent, refetchInterval: 3_000 },
   });

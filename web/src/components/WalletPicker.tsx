@@ -2,7 +2,7 @@
 // so the user chooses explicitly instead of whichever extension grabbed window.ethereum first.
 import { useEffect, useMemo, useState } from "react";
 import { useAccount, useConnect, useDisconnect, useSwitchChain, type Connector } from "wagmi";
-import { baseSepolia } from "wagmi/chains";
+import { base, baseSepolia } from "wagmi/chains";
 import { short } from "../config.ts";
 
 function useWalletChoices() {
@@ -22,7 +22,7 @@ export function ConnectButton({ size }: { size?: "big" }) {
   const { switchChain } = useSwitchChain();
   const [open, setOpen] = useState(false);
 
-  if (isConnected && chainId !== baseSepolia.id) {
+  if (isConnected && chainId !== baseSepolia.id && chainId !== base.id) {
     return (
       <button className="btn alarm" onClick={() => switchChain({ chainId: baseSepolia.id })}>
         Switch to Base Sepolia
@@ -34,6 +34,7 @@ export function ConnectButton({ size }: { size?: "big" }) {
       <div className="account">
         {connector?.icon && <img src={connector.icon} alt="" width={18} height={18} />}
         <span className="mono">{short(address)}</span>
+        <span className={`tag ${chainId === base.id ? "alarm" : "ghost"}`}>{chainId === base.id ? "Base mainnet" : "Base Sepolia"}</span>
         <button className="link-btn" onClick={() => disconnect()}>Disconnect</button>
       </div>
     );

@@ -318,3 +318,9 @@ table.data tr:hover td { background: var(--paper); }
 .proof-exit { font-family: var(--mono); font-size: 0.82rem; text-decoration: none; }
 .proof-exit:hover { color: var(--exit-dark); }
 @media (max-width: 980px) { .proof-grid { grid-template-columns: 1fr; } }
+
+/* arm: network + protocol pickers */
+.net-switch { margin: 6px 0 18px; }
+.proto-pick { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 10px; }
+.proto-pick button { display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; border: 2px solid var(--ink); background: var(--white); cursor: pointer; font: inherit; color: var(--ink); }
+.proto-pick button.on { border-color: var(--exit); box-shadow: inset 0 -4px 0 var(--exit); }

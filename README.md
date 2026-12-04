@@ -30,7 +30,7 @@ Every run, with explorer links, is in **[EVIDENCE.md](EVIDENCE.md)**. **[▶ Try
 
 ## Contents
 
-[The problem](#the-problem) · [Previous incidents](#previous-incidents) · [What FirstOut does](#what-firstout-does) · [How it works](#how-it-works) · [Why Reactive](#why-reactive) · [Supported lending protocols](#supported-lending-protocols) · [Contracts and addresses](#contracts-and-addresses) · [User rules](#user-rules) · [Security model](#security-model) · [Honest limits](#honest-limits) · [Run it locally](#run-it-locally) · [Verify a loop yourself](#verify-a-loop-yourself) · [Tests](#tests) · [Repository layout](#repository-layout) · [Credits](#credits)
+[The problem](#the-problem) · [Previous incidents](#previous-incidents) · [What FirstOut does](#what-firstout-does) · [How it works](#how-it-works) · [Why Reactive](#why-reactive) · [Supported lending protocols](#supported-lending-protocols) · [How to use it](#how-to-use-it) · [Contracts and addresses](#contracts-and-addresses) · [User rules](#user-rules) · [Security model](#security-model) · [Honest limits](#honest-limits) · [Run it locally](#run-it-locally) · [Verify a loop yourself](#verify-a-loop-yourself) · [Tests](#tests) · [Repository layout](#repository-layout) · [Credits](#credits)
 
 ## The problem
 
@@ -204,6 +204,20 @@ FirstOut works with **three lending protocols**. Each is one *adapter*: an `Exit
 **Tested against the real protocols.** [`test/fork/`](test/fork/) runs every adapter against the live Base mainnet markets (12 tests): full exits after interest accrues, partial and fixed-amount exits, no borrow ever opened, no exit without the lender's authorization, and a skip at today's utilization. [`test/Protocols.t.sol`](test/Protocols.t.sol) covers the reactive decoding for each protocol, including a fuzz test that `react()` never reverts on any log.
 
 **Adding another market** of a supported protocol is a deployment, not a code change: [`script/DeployProtocols.s.sol`](script/DeployProtocols.s.sol) (one factory, router and reactive contract per market). A new protocol is one adapter plus its event shape.
+
+## How to use it
+
+**Testnet (free, about 5 minutes).** MetaMask on Base Sepolia with a little test ETH.
+1. **Arm → Testnet demo:** Faucet (10,000 demo dUSDC) → Supply → Create agent → Approve.
+2. **Try it:** Freeze the pool, then Repay, and watch your dUSDC land in your wallet about a second later (flight recorder, every tx linked).
+3. **Position:** your agent's activity log (fired, exited, or the exact skip reason).
+
+**Mainnet (real money, unaudited, small amounts only).** A wallet on Base mainnet with USDC supplied to Aave V3, Compound V3 or the Morpho Blue WETH/USDC market (supply on the protocol's own app; FirstOut never takes deposits).
+1. **Arm → Mainnet:** pick the protocol, set your rules, **Create agent**.
+2. **Authorize** your agent: `approve` aUSDC (Aave), `allow` (Compound) or `setAuthorization` (Morpho).
+3. It's armed: when that market reaches your threshold and a refill of at least your minimum lands, your agent withdraws to your wallet. **Disarm** or **Revoke** any time.
+
+Mainnet agents fire only while the protocol's reactive contract on Reactive mainnet is funded with REACT; the Arm page shows how much is left.
 
 ## User rules
 
