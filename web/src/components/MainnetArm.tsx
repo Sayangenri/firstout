@@ -99,7 +99,7 @@ export function MainnetArm() {
       {!isConnected ? (
         <>
           <p>Connect a wallet on <strong>Base mainnet</strong> to arm FirstOut on {p.name}.</p>
-          <ConnectButton size="big" />
+          <ConnectButton size="big" network="mainnet" />
         </>
       ) : (
         <ProtocolFlow key={p.id} p={p} me={me} />
@@ -220,6 +220,13 @@ function ProtocolFlow({ p, me }: { p: Proto; me: Address }) {
         <div className="msg amber">
           You have no USDC supplied to {p.name} yet. Supply on the{" "}
           <a href={p.app} target="_blank" rel="noreferrer">{p.name} app ↗</a> first, then come back. FirstOut never takes deposits itself.
+        </div>
+      )}
+
+      {position !== undefined && position > 0n && parseUnits(String(form.minChunk), 6) > position && (
+        <div className="msg amber">
+          Your position is {usd(position)} USDC but the minimum refill is {form.minChunk} USDC. The agent never exits less than
+          the minimum, so set it to {(Number(position) / 1e6 * 0.9).toFixed(2)} USDC or less below.
         </div>
       )}
 

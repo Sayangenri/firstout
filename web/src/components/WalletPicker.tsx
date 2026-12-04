@@ -16,7 +16,7 @@ function useWalletChoices() {
   }, [connectors]);
 }
 
-export function ConnectButton({ size }: { size?: "big" }) {
+export function ConnectButton({ size, network = "testnet" }: { size?: "big"; network?: "testnet" | "mainnet" }) {
   const { address, isConnected, chainId, connector } = useAccount();
   const { disconnect } = useDisconnect();
   const { switchChain } = useSwitchChain();
@@ -44,13 +44,15 @@ export function ConnectButton({ size }: { size?: "big" }) {
       <button className={`btn dark ${size === "big" ? "big" : ""}`} onClick={() => setOpen(true)}>
         Connect wallet
       </button>
-      {open && <WalletModal onClose={() => setOpen(false)} />}
+      {open && <WalletModal initial={network} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function WalletModal({ onClose }: { onClose: () => void }) {
+function WalletModal({ onClose, initial }: { onClose: () => void; initial: "testnet" | "mainnet" }) {
   const choices = useWalletChoices();
+  const [net, setNet] = useState<"testnet" | "mainnet">(initial);
+  const target = net === "mainnet" ? base : baseSepolia;
   const { connect, isPending, variables, error, reset } = useConnect();
   const { isConnected } = useAccount();
 
@@ -73,8 +75,16 @@ function WalletModal({ onClose }: { onClose: () => void }) {
           <h2 id="wallet-title">Choose a wallet</h2>
           <button className="link-btn" onClick={onClose} aria-label="Close">Close</button>
         </div>
+        <div className="seg" role="tablist" aria-label="Network" style={{ margin: "4px 0 10px" }}>
+          <button className={net === "testnet" ? "on" : ""} onClick={() => setNet("testnet")}>Base Sepolia · testnet</button>
+          <button className={net === "mainnet" ? "on" : ""} onClick={() => setNet("mainnet")}>Base · mainnet</button>
+        </div>
         <p className="muted small">
-          Wallets installed in this browser. FirstOut runs on <strong>Base Sepolia</strong> (testnet).
+          {net === "mainnet" ? (
+            <>Connect on <strong>Base mainnet</strong> to arm FirstOut on your real Aave, Compound or Morpho position.</>
+          ) : (
+            <>Connect on <strong>Base Sepolia</strong> for the free demo with test tokens.</>
+          )}
         </p>
         {choices.length === 0 || (!hasRealWallets && typeof window !== "undefined" && !(window as { ethereum?: unknown }).ethereum) ? (
           <div className="empty">
@@ -89,7 +99,7 @@ function WalletModal({ onClose }: { onClose: () => void }) {
                   disabled={isPending}
                   onClick={() => {
                     reset();
-                    connect({ connector: c, chainId: baseSepolia.id });
+                    connect({ connector: c, chainId: target.id });
                   }}
                 >
                   {c.icon ? <img src={c.icon} alt="" width={28} height={28} /> : <span className="wallet-fallback" aria-hidden>◼</span>}
