@@ -79,7 +79,7 @@ export function Mainnet() {
     <section className="section-rule">
       <h2>Mainnet · real lending markets on Base</h2>
       <p className="lead" style={{ marginTop: 0 }}>
-        Real Aave V3, Compound V3 and Morpho Blue markets on Base, watched from Reactive mainnet. Agents listen at a 99% threshold; each also made one real exit with a 1 USDC test position.
+        Real Aave V3, Compound V3 and Morpho Blue markets on Base, watched from Reactive mainnet. Agents listen at a 99% threshold; each has also made two real exits with 1 USDC test positions, triggered by other people's refills.
       </p>
       {q.error && <div className="msg alarm">Couldn't load mainnet data: {(q.error as Error).message}</div>}
       {!d && !q.error && <p className="muted">Reading Base and Reactive mainnet…</p>}
@@ -112,7 +112,7 @@ export function Mainnet() {
               <p className="small muted" style={{ marginBottom: 0 }}>
                 Why revenue is $0: the deployed agents send 100% of every exit to the lender and keep nothing. The fee
                 isn't in the contracts yet. The {usdc(d.totals.exitedUsdc)} USDC exited were our own 1 USDC test
-                positions, one per protocol, and each was withdrawn straight back to its owner's wallet. At the
+                positions, two per protocol, and each was withdrawn straight back to its owner's wallet. At the
                 proposed {(FEE_BPS / 100).toFixed(2)}% fee they would have earned ${((Number(d.totals.exitedUsdc) / 1e6) * (FEE_BPS / 10_000)).toFixed(4)}.
                 The agents then went back to listening at a 99% threshold.
               </p>

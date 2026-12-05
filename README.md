@@ -69,13 +69,16 @@ Shared: USDC [`0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`](https://basescan.org
 
 ### Full-loop transactions: origin event → `react()` → callback
 
-**Mainnet, real exits (USDC paid to the lender's wallet in the callback):**
+**Mainnet, real exits (USDC paid to the lender's wallet in the callback; 6 so far, two per protocol, each triggered by someone else's refill):**
 
 | Protocol | ① Origin event (Base) | ② `react()` (Reactive mainnet) | ③ Callback + exit (Base) | Latency | Exited |
 |---|---|---|---|---|---|
 | Aave V3 | [`0x4066a67979dbcbe09979f76417972aa2fe07e256ad4933261b99c5b1278efa36`](https://basescan.org/tx/0x4066a67979dbcbe09979f76417972aa2fe07e256ad4933261b99c5b1278efa36) | [`0x94efea38ead3c38df193bab6ebd123930f857bbefe254c662680b4aa23b056f6`](https://reactscan.net/tx/0x94efea38ead3c38df193bab6ebd123930f857bbefe254c662680b4aa23b056f6) | [`0xcb96b7320db2b5f7f96d91ba82680b1b17d2cc161823330199443ccc3cbc37e3`](https://basescan.org/tx/0xcb96b7320db2b5f7f96d91ba82680b1b17d2cc161823330199443ccc3cbc37e3) | 1.4 s | 0.999999 USDC |
 | Compound V3 | [`0x36cf61e2a74ef3c072ba6c59a8e3285ae107cdf883ac69f9bdf4b528984a9d2c`](https://basescan.org/tx/0x36cf61e2a74ef3c072ba6c59a8e3285ae107cdf883ac69f9bdf4b528984a9d2c) | [`0x9e1288fccea190a27c711700382ec0a7c7b55425545925020402e4c0ee0bb8d1`](https://reactscan.net/tx/0x9e1288fccea190a27c711700382ec0a7c7b55425545925020402e4c0ee0bb8d1) | [`0x235dcd4d9af971a078d1a9c01c8aa7c8bf1ff26aa59b06fbdb138f56ab026b10`](https://basescan.org/tx/0x235dcd4d9af971a078d1a9c01c8aa7c8bf1ff26aa59b06fbdb138f56ab026b10) | 1.6 s | 1.000000 USDC |
 | Morpho Blue | [`0xf3e32c1a7c327d35bdb069d98f90f9df2343c0e6419465865614795751537ffd`](https://basescan.org/tx/0xf3e32c1a7c327d35bdb069d98f90f9df2343c0e6419465865614795751537ffd) | [`0x710d83737f3268b9245fb088e63ff7cd896028aa89c6bbb5071c022f33057c1d`](https://reactscan.net/tx/0x710d83737f3268b9245fb088e63ff7cd896028aa89c6bbb5071c022f33057c1d) | [`0x3e2430c3e6d13f82137ae6fb131037efd2c5de11fa0cb5d7fa0246ffd03d995e`](https://basescan.org/tx/0x3e2430c3e6d13f82137ae6fb131037efd2c5de11fa0cb5d7fa0246ffd03d995e) | 2.0 s | 1.000000 USDC |
+| Aave V3 (2nd) | [`0xe8f6a2e20208564ecdf5cd904bf8c5a7acbbb09bc875f19d1731062ba58a9bc5`](https://basescan.org/tx/0xe8f6a2e20208564ecdf5cd904bf8c5a7acbbb09bc875f19d1731062ba58a9bc5) | [`0xb67231d160e772e38b25c49afcf5fabe5c894cef0648edff83da2f81e4f72f43`](https://reactscan.net/tx/0xb67231d160e772e38b25c49afcf5fabe5c894cef0648edff83da2f81e4f72f43) | [`0x2e102c136eeb749372867252f83aa1d6c81f517bc2a6a383f02915c8c336b30e`](https://basescan.org/tx/0x2e102c136eeb749372867252f83aa1d6c81f517bc2a6a383f02915c8c336b30e) | 1.6 s | 0.999999 USDC |
+| Compound V3 (2nd) | [`0xd5e25899fba9a5ba382086ec346304603b3aa4c52364b8b2811b859cb44a43ae`](https://basescan.org/tx/0xd5e25899fba9a5ba382086ec346304603b3aa4c52364b8b2811b859cb44a43ae) | [`0x29c98596c86ad13ee96c4570bf65d127ea5879ccb0c70fdc1cab473ba6f8bff9`](https://reactscan.net/tx/0x29c98596c86ad13ee96c4570bf65d127ea5879ccb0c70fdc1cab473ba6f8bff9) | [`0x1f565f5c974d67cb12a7523aded361deb33c0a6d4e50ff3912ed8971e2472e62`](https://basescan.org/tx/0x1f565f5c974d67cb12a7523aded361deb33c0a6d4e50ff3912ed8971e2472e62) | 1.6 s | 1.000000 USDC |
+| Morpho Blue (2nd) | [`0x861ffd56ba9812cdc4c29c6d9a6d605b623419c4c21020ad6a342ecf617b9fef`](https://basescan.org/tx/0x861ffd56ba9812cdc4c29c6d9a6d605b623419c4c21020ad6a342ecf617b9fef) | [`0xb2b9114026b8cbdaa92c2713274e2e97c6dd787ddb1c9b5943c59b8fd7f5b11d`](https://reactscan.net/tx/0xb2b9114026b8cbdaa92c2713274e2e97c6dd787ddb1c9b5943c59b8fd7f5b11d) | [`0x7ed3dd978e6e510f997f3636860229a3ef3b8bf5e1af9da36b41c08d22d9077a`](https://basescan.org/tx/0x7ed3dd978e6e510f997f3636860229a3ef3b8bf5e1af9da36b41c08d22d9077a) | 1.4 s | 1.000000 USDC |
 
 **Testnet (frozen pool, 363 dUSDC repaid → 363 dUSDC exited):**
 
@@ -89,7 +92,7 @@ All 46 testnet runs are in [EVIDENCE.md](EVIDENCE.md); all mainnet loops are lis
 
 | Network | Loops | p50 | p95 |
 |---|---|---|---|
-| Mainnet (Base → Reactive mainnet → Base) | 100 full loops, 3 real exits | **1.6 s** | **2.8 s** |
+| Mainnet (Base → Reactive mainnet → Base) | 268 full loops, 6 real exits | **1.8 s** | **3.4 s** |
 | Testnet (Base Sepolia → Lasna → Base Sepolia) | 46/46 runs delivered | **1.0 s** | **2.4 s** |
 
 - **One clock.** The origin event and the callback are both on Base, so latency is measured on a single chain with no cross-chain clock skew.
@@ -101,7 +104,7 @@ All 46 testnet runs are in [EVIDENCE.md](EVIDENCE.md); all mainnet loops are lis
 
 | Network | Exited by agents | Fee at 0.10% |
 |---|---|---|
-| Mainnet | 3.00 USDC in 3 real exits | $0.003 (not collected: the fee isn't in the deployed contracts yet) |
+| Mainnet | 6.00 USDC in 6 real exits | $0.006 (not collected: the fee isn't in the deployed contracts yet) |
 | Testnet | 27,030 dUSDC in 67 exits | 27.03 dUSDC |
 
 ## Contents
@@ -262,6 +265,8 @@ To show the exit path, not just the listening path, each agent was given a **1 U
 | **Aave V3** | `Supply` 1.98 USDC · [`0x4066a679…fa36`](https://basescan.org/tx/0x4066a67979dbcbe09979f76417972aa2fe07e256ad4933261b99c5b1278efa36) | [`0x94efea38…56f6`](https://reactscan.net/tx/0x94efea38ead3c38df193bab6ebd123930f857bbefe254c662680b4aa23b056f6) | [`0xcb96b732…37e3`](https://basescan.org/tx/0xcb96b7320db2b5f7f96d91ba82680b1b17d2cc161823330199443ccc3cbc37e3) | 7 blocks = 1.4 s (1 s ts) | **0.999999 USDC** |
 | **Morpho Blue** | `Repay` 300 USDC · [`0xf3e32c1a…7ffd`](https://basescan.org/tx/0xf3e32c1a7c327d35bdb069d98f90f9df2343c0e6419465865614795751537ffd) | [`0x710d8373…7c1d`](https://reactscan.net/tx/0x710d83737f3268b9245fb088e63ff7cd896028aa89c6bbb5071c022f33057c1d) | [`0x3e2430c3…995e`](https://basescan.org/tx/0x3e2430c3e6d13f82137ae6fb131037efd2c5de11fa0cb5d7fa0246ffd03d995e) | 10 blocks = 2.0 s (2 s ts) | **1.000000 USDC** |
 | **Compound V3** | `Supply` 24.99 USDC · [`0x36cf61e2…9d2c`](https://basescan.org/tx/0x36cf61e2a74ef3c072ba6c59a8e3285ae107cdf883ac69f9bdf4b528984a9d2c) | [`0x9e1288fc…b8d1`](https://reactscan.net/tx/0x9e1288fccea190a27c711700382ec0a7c7b55425545925020402e4c0ee0bb8d1) | [`0x235dcd4d…6b10`](https://basescan.org/tx/0x235dcd4d9af971a078d1a9c01c8aa7c8bf1ff26aa59b06fbdb138f56ab026b10) | 8 blocks = 1.6 s (2 s ts) | **1.000000 USDC**, no borrow opened |
+
+A second round on Dec 5 repeated this on all three protocols (Aave 1.6 s, Morpho 1.4 s, Compound 1.6 s), each triggered by a refill from someone else's wallet: 6 real mainnet exits in total. Hashes: [Submission summary](#submission-summary) and [EVIDENCE.md](EVIDENCE.md#real-exits-on-mainnet).
 
 **Tested against real Aave.** [`test/fork/AaveBaseFork.t.sol`](test/fork/AaveBaseFork.t.sol) runs the agent against the forked Base market: full exit after interest accrues, repeated partial exits with odd amounts (aToken rounding), and a skip at today's utilization. Run it with `BASE_MAINNET_RPC=https://mainnet.base.org forge test --match-path "test/fork/*"`.
 

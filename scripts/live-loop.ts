@@ -280,7 +280,12 @@ if (import.meta.main) {
     await sleep(1500);
   }
   const all = readFileSync(RUNS_FILE, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l) as Run);
-  writeFileSync(resolve(ROOT, "EVIDENCE.md"), renderEvidence(all));
+  // The mainnet section below "## Mainnet" is written by hand: keep it when regenerating the testnet part.
+  const evPath = resolve(ROOT, "EVIDENCE.md");
+  const prev = existsSync(evPath) ? readFileSync(evPath, "utf8") : "";
+  const at = prev.indexOf("\n## Mainnet");
+  const tail = at >= 0 ? prev.slice(at) : "";
+  writeFileSync(evPath, renderEvidence(all).trimEnd() + "\n" + tail);
   console.log(`\nEVIDENCE.md written (${all.length} runs).`);
 }
 

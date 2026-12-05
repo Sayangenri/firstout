@@ -17,7 +17,7 @@ type Resp =
       totals: { loops: number; latencyBlocksS: { p50: number } | null };
     };
 
-/** Home-page proof: FirstOut on real lending markets, with one real exit per protocol. */
+/** Home-page proof: FirstOut on real lending markets, with real exits on every protocol. */
 export function MainnetProof() {
   const q = useApi<Resp>("/api/mainnet", 30_000);
   const d = q.data;
