@@ -1,6 +1,7 @@
 import { useApi } from "../hooks.ts";
 import { short } from "../config.ts";
 import { ProtocolLogo, type ProtocolId } from "./ProtocolLogo.tsx";
+import { FEE_BPS } from "./FeeSummary.tsx";
 
 type Loop = {
   protocol: ProtocolId;
@@ -36,6 +37,7 @@ type Resp =
 const basescan = (p: string) => `https://basescan.org/${p}`;
 const reactscan = (p: string) => `https://reactscan.net/${p}`;
 const usdc = (raw: string) => (Number(raw) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 });
+
 
 function ProtoCard({ p }: { p: Proto }) {
   const left = p.reactive.balance === null ? null : Number(p.reactive.balance);
@@ -101,12 +103,18 @@ export function Mainnet() {
               <dl className="kv">
                 <dt>Real exits</dt><dd>{d.protocols.reduce((a, p) => a + p.callbacks.successfulExits, 0)} ({d.protocols.filter((p) => p.callbacks.successfulExits > 0).map((p) => p.name).join(", ") || "none yet"})</dd>
                 <dt>Exited to lenders</dt><dd>{usdc(d.totals.exitedUsdc)} USDC</dd>
-                <dt>Revenue (fee not enabled)</dt><dd>${usdc(d.revenueUsdc)}</dd>
+                <dt>Our fee</dt><dd className="text">{(FEE_BPS / 100).toFixed(2)}% of each exit (proposed, not switched on yet)</dd>
+                <dt>Fee collected</dt><dd>${usdc(d.revenueUsdc)}</dd>
+                <dt>At {(FEE_BPS / 100).toFixed(2)}% it would be</dt><dd>${((Number(d.totals.exitedUsdc) / 1e6) * (FEE_BPS / 10_000)).toFixed(4)}</dd>
                 <dt>REACT spent on reactions</dt><dd>{d.totals.reactSpent}</dd>
                 <dt>Callback gas paid (Base)</dt><dd>{Number(d.totals.gasPaidEth).toFixed(8)} ETH</dd>
               </dl>
               <p className="small muted" style={{ marginBottom: 0 }}>
-                No profit, honestly: none of these markets is frozen and the fee isn't switched on. The real exits above are 1 USDC test positions that each agent withdrew straight back to its owner on the next refill; the agents then went back to listening at a 99% threshold.
+                Why revenue is $0: the deployed agents send 100% of every exit to the lender and keep nothing. The fee
+                isn't in the contracts yet. The {usdc(d.totals.exitedUsdc)} USDC exited were our own 1 USDC test
+                positions, one per protocol, and each was withdrawn straight back to its owner's wallet. At the
+                proposed {(FEE_BPS / 100).toFixed(2)}% fee they would have earned ${((Number(d.totals.exitedUsdc) / 1e6) * (FEE_BPS / 10_000)).toFixed(4)}.
+                The agents then went back to listening at a 99% threshold.
               </p>
             </div>
           </div>

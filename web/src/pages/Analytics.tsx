@@ -4,6 +4,7 @@ import { explorer, fmtUsd, short } from "../config.ts";
 import { useApi } from "../hooks.ts";
 import { Revenue, type RevenueData } from "../components/Revenue.tsx";
 import { Mainnet } from "../components/Mainnet.tsx";
+import { FeeSummary } from "../components/FeeSummary.tsx";
 
 type Flow = { count: number; total: string };
 type AgentRow = {
@@ -85,6 +86,7 @@ export function Analytics() {
     <>
       <h1>Analytics</h1>
       <p className="lead">Live numbers from the chain: the revenue model, mainnet on Aave, Compound and Morpho, and the testnet demo.</p>
+      <FeeSummary />
       <nav className="tabs" role="tablist" aria-label="Analytics sections">
         {TABS.map((t) => (
           <a key={t.id} href={`#${t.id}`} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""}>

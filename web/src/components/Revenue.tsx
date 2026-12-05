@@ -92,8 +92,10 @@ export function Revenue({ data }: { data: RevenueData }) {
     <section className="section-rule">
       <h2>Revenue · testnet demo</h2>
       <div className="msg">
-        <strong>Model, not earnings:</strong> the contracts charge no fee today and dUSDC has no value. Below, a proposed
-        success fee is applied to the real testnet exits. It's charged only when an agent actually gets money out.
+        <strong>Testnet result:</strong> {n} real exits moved <strong>{money(volume, 0)} dUSDC</strong> to lenders. At a{" "}
+        {(bps / 100).toFixed(2)}% success fee, that's <strong>{money(revenue)} dUSDC of revenue</strong>. dUSDC is a test
+        token with no cash value and the contracts don't charge the fee yet, so this is what FirstOut would earn, not
+        money collected. The fee is taken only from exits that actually paid a lender.
       </div>
 
       <div className="panel" style={{ marginTop: 16 }}>

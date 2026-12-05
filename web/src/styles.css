@@ -324,3 +324,12 @@ table.data tr:hover td { background: var(--paper); }
 .proto-pick { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 10px; }
 .proto-pick button { display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; border: 2px solid var(--ink); background: var(--white); cursor: pointer; font: inherit; color: var(--ink); }
 .proto-pick button.on { border-color: var(--exit); box-shadow: inset 0 -4px 0 var(--exit); }
+
+/* fees at the top of Analytics */
+.fee-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 8px 0 24px; }
+.fee-card { border: 2px solid var(--ink); background: var(--white); padding: 16px 18px; }
+.fee-net { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); }
+.fee-v { color: var(--exit-dark); font-size: 34px; font-weight: 700; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+.fee-l { font-size: 14px; }
+.fee-note { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 720px) { .fee-summary { grid-template-columns: 1fr; } }
