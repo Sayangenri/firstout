@@ -318,7 +318,7 @@ Full threat table, invariants and limits: **[docs/SECURITY.md](docs/SECURITY.md)
 - **Non-custodial.** aUSDC stays in the lender's wallet. The agent pulls exactly `min(cash, balance, allowance, rule remaining)` and withdraws **to the owner**, in the same transaction.
 - **Two-step authentication on the callback.** `onlyServiceProvider` checks that the caller is the official callback proxy. `onlyCallbackSender(rvmId)` checks that the network-injected address is our `FirstOutReactive`. The Router also only calls agents created by our factory.
 - **Never revert for policy.** Agents emit `Skipped(reason)` and return. `react()` never reverts: it ignores unknown, duplicate and malformed logs, decodes raw words, and wraps the callback request in try/catch.
-- **Tested:** 86 Foundry tests (unit, fuzz at 1k–5k runs, and 4 invariants including "value only reaches the owner" and "agent holds nothing"). Line coverage is 100%.
+- **Tested:** 94 Foundry tests, plus 12 mainnet-fork tests (unit, fuzz at 1k–5k runs, and 4 invariants including "value only reaches the owner" and "agent holds nothing"). Line coverage is 100%.
 
 ## Honest limits
 
@@ -336,7 +336,7 @@ Requirements: [Foundry](https://getfoundry.sh), Node ≥ 22, pnpm.
 ```bash
 git clone --recurse-submodules https://github.com/Sayangenri/firstout && cd firstout
 pnpm install
-forge test                       # 86 tests: unit, fuzz, invariants, local end-to-end
+forge test                       # 94 tests: unit, fuzz, invariants, local end-to-end
 ```
 
 Run the web app and demo server against the **already deployed** testnet contracts:
