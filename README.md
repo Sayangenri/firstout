@@ -1,21 +1,24 @@
 # 🚪 FirstOut
 
 [![CI](https://github.com/Sayangenri/firstout/actions/workflows/ci.yml/badge.svg)](https://github.com/Sayangenri/firstout/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/forge%20tests-86%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/forge%20tests-94%20%2B%2012%20fork%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/line%20coverage-100%25-brightgreen)
-![Network](https://img.shields.io/badge/testnet-Base%20Sepolia%20%2B%20Reactive%20Lasna-yellow)
+![Mainnet](https://img.shields.io/badge/mainnet-Base%20%2B%20Reactive%20mainnet-blue)
+![Testnet](https://img.shields.io/badge/testnet-Base%20Sepolia%20%2B%20Reactive%20Lasna-yellow)
 
-**Get your deposit out of a frozen lending pool the second money comes back.** When an Aave-style pool hits 100% utilization, a Reactive contract watches for returning cash and, about 1 second later, withdraws armed lenders' funds **straight to their own wallets**. No bot, no server in the path, never custodial.
+**Get your deposit out of a frozen lending pool the second money comes back.** When an Aave, Compound or Morpho pool hits 100% utilization, a Reactive contract watches for returning cash and, about 1–2 seconds later, withdraws armed lenders' funds **straight to their own wallets**. No bot, no server in the path, never custodial.
 
-*Reactive Omni Buildathon · track **Every Second Counts** · testnet only.*
+*Reactive Omni Buildathon · track **Every Second Counts** · live on **Base mainnet + Reactive mainnet** and on **Base Sepolia + Reactive Lasna**.*
 
-### Proof: one full loop, three transactions
+**▶ Live app: [firstout-chi.vercel.app](https://firstout-chi.vercel.app)** · Submission details (every address, full-loop hashes, latency method): **[Submission summary](#submission-summary)**
+
+### Proof: one full testnet loop, three transactions
 
 | ① Origin: borrower repays 363 dUSDC into the frozen pool | ② Reactive: `react()` requests one callback | ③ Callback: Router → ExitAgent → 363 dUSDC to the lender |
 |---|---|---|
 | Base Sepolia [`0x23458166…0823`](https://sepolia.basescan.org/tx/0x23458166ef26bc458a540ee4f4b7b83aed20440146c9be42a6d8cb10c8500823) | Reactive Lasna [`0x94c73591…f5cf`](https://lasna.reactscan.net/tx/0x94c7359105b062ad43a82685e4879b37cc879abbcb62a6827439c45b8924f5cf) | Base Sepolia [`0xe029e109…ad22`](https://sepolia.basescan.org/tx/0xe029e109bfb19cf64a82d2f1497720bbba3712a9454713adee95a9fb5957ad22) |
 
-### Measured latency over the full loop (36/36 live runs delivered)
+### Measured latency over the full loop (testnet: 36/36 live runs delivered; mainnet: see [Submission summary](#submission-summary))
 
 | | p50 | p95 | max |
 |---|---|---|---|
@@ -28,9 +31,82 @@ Every run, with explorer links, is in **[EVIDENCE.md](EVIDENCE.md)**. **[▶ Try
 
 ---
 
+## Submission summary
+
+Everything a judge needs in one place. All figures are from on-chain data; every row links to an explorer.
+
+| | |
+|---|---|
+| **Track** | Every Second Counts |
+| **Live app** | https://firstout-chi.vercel.app (Analytics → Mainnet / Testnet demo lists every loop) |
+| **Networks** | Reactive **mainnet** (1597) → Base mainnet (8453) · Reactive **Lasna** (5318007) → Base Sepolia (84532) |
+| **Protocols on mainnet** | Aave V3 (USDC), Compound V3 (cUSDCv3), Morpho Blue (WETH/USDC) |
+| **Fee model** | 0.10% of each exit, only when an agent gets a lender's money out (proposed; the deployed contracts pay 100% to the lender) |
+
+### Deployed contracts: Reactive mainnet → Base mainnet
+
+| Contract | Chain | Aave V3 · USDC | Compound V3 · cUSDCv3 | Morpho Blue · WETH/USDC |
+|---|---|---|---|---|
+| `FirstOutReactive` | Reactive mainnet | [`0x1Da9e2d7b9fb55b3419fAaEf3Ab55B11f95f405d`](https://reactscan.net/address/0x1Da9e2d7b9fb55b3419fAaEf3Ab55B11f95f405d) | [`0x82801a4928B67b8131F500434457E618AFfFDB66`](https://reactscan.net/address/0x82801a4928B67b8131F500434457E618AFfFDB66) | [`0xA85b9cdDc5a43e0739CC5aAAAf18926D83B0C72F`](https://reactscan.net/address/0xA85b9cdDc5a43e0739CC5aAAAf18926D83B0C72F) |
+| `FirstOutRouter` (callback receiver) | Base | [`0x82801a4928B67b8131F500434457E618AFfFDB66`](https://basescan.org/address/0x82801a4928B67b8131F500434457E618AFfFDB66) | [`0x480134c80EED05bFEb7ab7aF5CcC213BcBCc73dc`](https://basescan.org/address/0x480134c80EED05bFEb7ab7aF5CcC213BcBCc73dc) | [`0x61fEbFeB04A98DD70f2DEE96443Fead0861c8119`](https://basescan.org/address/0x61fEbFeB04A98DD70f2DEE96443Fead0861c8119) |
+| `ExitAgentFactory` | Base | [`0x1Da9e2d7b9fb55b3419fAaEf3Ab55B11f95f405d`](https://basescan.org/address/0x1Da9e2d7b9fb55b3419fAaEf3Ab55B11f95f405d) | [`0x41a9fAcd0f6353cE3ae28880CD5fD7e3FAbD623c`](https://basescan.org/address/0x41a9fAcd0f6353cE3ae28880CD5fD7e3FAbD623c) | [`0x48F74Ac2E27A588EDa2D4615b3A337cfFc287E79`](https://basescan.org/address/0x48F74Ac2E27A588EDa2D4615b3A337cfFc287E79) |
+| Agent implementation | Base | [`0x79E832dc632F882CB97555e75678a0e42feCB84B`](https://basescan.org/address/0x79E832dc632F882CB97555e75678a0e42feCB84B) (`ExitAgent`) | [`0x2f4aaaC474C8c7bCAc7a40cDcFAa93eEA53cd0BC`](https://basescan.org/address/0x2f4aaaC474C8c7bCAc7a40cDcFAa93eEA53cd0BC) (`CometExitAgent`) | [`0xaE4F9d7c883065db88Fab6E4fb729ab17b45b68a`](https://basescan.org/address/0xaE4F9d7c883065db88Fab6E4fb729ab17b45b68a) (`MorphoBlueExitAgent`) |
+| Listening agent | Base | [`0x6512Ac1d9eD923014a0889bAA9da00555709D280`](https://basescan.org/address/0x6512Ac1d9eD923014a0889bAA9da00555709D280) | [`0xf4dC10327Dc07219ecD57f0f8DFfEf24bcbFb44d`](https://basescan.org/address/0xf4dC10327Dc07219ecD57f0f8DFfEf24bcbFb44d) | [`0x2422ee790EDCe7D9Db742b936C77cd6580eE38D8`](https://basescan.org/address/0x2422ee790EDCe7D9Db742b936C77cd6580eE38D8) |
+| Watched market (real, not ours) | Base | Pool [`0xA238Dd80C259a72e81d7e4664a9801593F98d1c5`](https://basescan.org/address/0xA238Dd80C259a72e81d7e4664a9801593F98d1c5) | Comet [`0xb125E6687d4313864e53df431d5425969c15Eb2F`](https://basescan.org/address/0xb125E6687d4313864e53df431d5425969c15Eb2F) | Morpho [`0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb`](https://basescan.org/address/0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb), market `0x8793cf302b8ffd655ab97bd1c695dbd967807e8367a65cb2f4edaf1380ba1bda` |
+
+Shared: USDC [`0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`](https://basescan.org/address/0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913) · aBasUSDC [`0x4e65fE4DbA92790696d040ac24Aa414708F5c0AB`](https://basescan.org/address/0x4e65fE4DbA92790696d040ac24Aa414708F5c0AB) · Reactive callback proxy (Base) [`0xCc780DdE33f56f55dE778D42c930959374a4a068`](https://basescan.org/address/0xCc780DdE33f56f55dE778D42c930959374a4a068) · system contract `0x8888888888888888888888888888888888888888` (Reactive). Deployer `0x02Df791F9be86f987402FF7BD94983D1Dd7d1E7F`.
+
+### Deployed contracts: Reactive Lasna → Base Sepolia
+
+| Contract | Chain | Address |
+|---|---|---|
+| `FirstOutReactive` | Reactive Lasna | [`0xBa0380bDfA30e980De4f58630DBAdF2C3f785eF4`](https://lasna.reactscan.net/address/0xBa0380bDfA30e980De4f58630DBAdF2C3f785eF4) |
+| `FirstOutRouter` (callback receiver) | Base Sepolia | [`0xcA9117b4eEc3bd5104D1a316E628D15Bfa715117`](https://sepolia.basescan.org/address/0xcA9117b4eEc3bd5104D1a316E628D15Bfa715117) |
+| `ExitAgentFactory` | Base Sepolia | [`0x20C32b1578f7b06540841F3D335A83e5Ab233Db6`](https://sepolia.basescan.org/address/0x20C32b1578f7b06540841F3D335A83e5Ab233Db6) |
+| `ExitAgent` (implementation) | Base Sepolia | [`0xa555b0716B9332369498D169186a2E101e3599eE`](https://sepolia.basescan.org/address/0xa555b0716B9332369498D169186a2E101e3599eE) |
+| `DemoPool` (Aave V3 signatures) · dUSDC · daUSDC | Base Sepolia | [`0x894Bf5099652c33e213EF7CD941a2E597C2c135c`](https://sepolia.basescan.org/address/0x894Bf5099652c33e213EF7CD941a2E597C2c135c) · [`0x7cE3f2041ee161505636d584C134879A22598041`](https://sepolia.basescan.org/address/0x7cE3f2041ee161505636d584C134879A22598041) · [`0xaa3D0318CC96266c9ecc56b862FF7C657dACFc5C`](https://sepolia.basescan.org/address/0xaa3D0318CC96266c9ecc56b862FF7C657dACFc5C) |
+| Reactive callback proxy | Base Sepolia | [`0x476F44b11F5C942c58f4c8E3d0300E5710743585`](https://sepolia.basescan.org/address/0x476F44b11F5C942c58f4c8E3d0300E5710743585) |
+
+### Full-loop transactions: origin event → `react()` → callback
+
+**Mainnet, real exits (USDC paid to the lender's wallet in the callback):**
+
+| Protocol | ① Origin event (Base) | ② `react()` (Reactive mainnet) | ③ Callback + exit (Base) | Latency | Exited |
+|---|---|---|---|---|---|
+| Aave V3 | [`0x4066a67979dbcbe09979f76417972aa2fe07e256ad4933261b99c5b1278efa36`](https://basescan.org/tx/0x4066a67979dbcbe09979f76417972aa2fe07e256ad4933261b99c5b1278efa36) | [`0x94efea38ead3c38df193bab6ebd123930f857bbefe254c662680b4aa23b056f6`](https://reactscan.net/tx/0x94efea38ead3c38df193bab6ebd123930f857bbefe254c662680b4aa23b056f6) | [`0xcb96b7320db2b5f7f96d91ba82680b1b17d2cc161823330199443ccc3cbc37e3`](https://basescan.org/tx/0xcb96b7320db2b5f7f96d91ba82680b1b17d2cc161823330199443ccc3cbc37e3) | 1.4 s | 0.999999 USDC |
+| Compound V3 | [`0x36cf61e2a74ef3c072ba6c59a8e3285ae107cdf883ac69f9bdf4b528984a9d2c`](https://basescan.org/tx/0x36cf61e2a74ef3c072ba6c59a8e3285ae107cdf883ac69f9bdf4b528984a9d2c) | [`0x9e1288fccea190a27c711700382ec0a7c7b55425545925020402e4c0ee0bb8d1`](https://reactscan.net/tx/0x9e1288fccea190a27c711700382ec0a7c7b55425545925020402e4c0ee0bb8d1) | [`0x235dcd4d9af971a078d1a9c01c8aa7c8bf1ff26aa59b06fbdb138f56ab026b10`](https://basescan.org/tx/0x235dcd4d9af971a078d1a9c01c8aa7c8bf1ff26aa59b06fbdb138f56ab026b10) | 1.6 s | 1.000000 USDC |
+| Morpho Blue | [`0xf3e32c1a7c327d35bdb069d98f90f9df2343c0e6419465865614795751537ffd`](https://basescan.org/tx/0xf3e32c1a7c327d35bdb069d98f90f9df2343c0e6419465865614795751537ffd) | [`0x710d83737f3268b9245fb088e63ff7cd896028aa89c6bbb5071c022f33057c1d`](https://reactscan.net/tx/0x710d83737f3268b9245fb088e63ff7cd896028aa89c6bbb5071c022f33057c1d) | [`0x3e2430c3e6d13f82137ae6fb131037efd2c5de11fa0cb5d7fa0246ffd03d995e`](https://basescan.org/tx/0x3e2430c3e6d13f82137ae6fb131037efd2c5de11fa0cb5d7fa0246ffd03d995e) | 2.0 s | 1.000000 USDC |
+
+**Testnet (frozen pool, 363 dUSDC repaid → 363 dUSDC exited):**
+
+| ① Repay (Base Sepolia) | ② `react()` (Lasna) | ③ Callback + exit (Base Sepolia) | Latency |
+|---|---|---|---|
+| [`0x23458166ef26bc458a540ee4f4b7b83aed20440146c9be42a6d8cb10c8500823`](https://sepolia.basescan.org/tx/0x23458166ef26bc458a540ee4f4b7b83aed20440146c9be42a6d8cb10c8500823) | [`0x94c7359105b062ad43a82685e4879b37cc879abbcb62a6827439c45b8924f5cf`](https://lasna.reactscan.net/tx/0x94c7359105b062ad43a82685e4879b37cc879abbcb62a6827439c45b8924f5cf) | [`0xe029e109bfb19cf64a82d2f1497720bbba3712a9454713adee95a9fb5957ad22`](https://sepolia.basescan.org/tx/0xe029e109bfb19cf64a82d2f1497720bbba3712a9454713adee95a9fb5957ad22) | 1.0 s |
+
+All 36 testnet runs are in [EVIDENCE.md](EVIDENCE.md); all mainnet loops are listed live on the [Analytics → Mainnet](https://firstout-chi.vercel.app/analytics#mainnet) tab.
+
+### Latency: what we measured and how
+
+| Network | Loops | p50 | p95 |
+|---|---|---|---|
+| Mainnet (Base → Reactive mainnet → Base) | 100 full loops, 3 real exits | **1.6 s** | **2.8 s** |
+| Testnet (Base Sepolia → Lasna → Base Sepolia) | 36/36 runs delivered | **1.2 s** | **2.6 s** |
+
+- **One clock.** The origin event and the callback are both on Base, so latency is measured on a single chain with no cross-chain clock skew.
+- **Two numbers.** Base makes a block every 0.2 s but block timestamps are whole seconds, so the primary figure is *block distance × 0.2 s*; we also report the timestamp difference (testnet p50 1 s).
+- **Matching.** Each callback carries the origin transaction hash, so every callback is tied to exactly one origin event and one `react()` transaction.
+- **Sources.** Testnet runs: [`scripts/live-loop.ts`](scripts/live-loop.ts) → [`evidence/runs.jsonl`](evidence/runs.jsonl). Mainnet: indexed live from the Router's `Batch` events by [`server/src/mainnet.ts`](server/src/mainnet.ts).
+
+### Fees earned at 0.10%
+
+| Network | Exited by agents | Fee at 0.10% |
+|---|---|---|
+| Mainnet | 3.00 USDC in 3 real exits | $0.003 (not collected: the fee isn't in the deployed contracts yet) |
+| Testnet | 21,614 dUSDC in 54 exits | 21.61 dUSDC |
+
 ## Contents
 
-[The problem](#the-problem) · [Previous incidents](#previous-incidents) · [What FirstOut does](#what-firstout-does) · [How it works](#how-it-works) · [Why Reactive](#why-reactive) · [Supported lending protocols](#supported-lending-protocols) · [How to use it](#how-to-use-it) · [Contracts and addresses](#contracts-and-addresses) · [User rules](#user-rules) · [Security model](#security-model) · [Honest limits](#honest-limits) · [Run it locally](#run-it-locally) · [Verify a loop yourself](#verify-a-loop-yourself) · [Tests](#tests) · [Repository layout](#repository-layout) · [Credits](#credits)
+[Submission summary](#submission-summary) · [The problem](#the-problem) · [Previous incidents](#previous-incidents) · [What FirstOut does](#what-firstout-does) · [How it works](#how-it-works) · [Why Reactive](#why-reactive) · [Supported lending protocols](#supported-lending-protocols) · [How to use it](#how-to-use-it) · [Contracts and addresses](#contracts-and-addresses) · [User rules](#user-rules) · [Security model](#security-model) · [Honest limits](#honest-limits) · [Run it locally](#run-it-locally) · [Verify a loop yourself](#verify-a-loop-yourself) · [Tests](#tests) · [Repository layout](#repository-layout) · [Credits](#credits)
 
 ## The problem
 
@@ -144,7 +220,7 @@ The first deployment (v1) is archived in [`deployments/v1/`](deployments/v1/). I
 
 ### Mainnet: listening on real Aave V3, Compound V3 and Morpho Blue markets (unaudited)
 
-The same FirstOut code also runs on **mainnet**, watching the **real Aave V3 USDC market on Base** from **Reactive mainnet**. No demo contracts are involved. Source: [`deployments/base-mainnet.json`](deployments/base-mainnet.json), [`deployments/reactive-mainnet.json`](deployments/reactive-mainnet.json), deployed with [`script/DeployMainnet.s.sol`](script/DeployMainnet.s.sol).
+The same FirstOut code also runs on **mainnet**, watching the real **Aave V3, Compound V3 and Morpho Blue** markets on Base from **Reactive mainnet**. The Aave stack is below; the others follow. No demo contracts are involved. Source: [`deployments/base-mainnet.json`](deployments/base-mainnet.json), [`deployments/reactive-mainnet.json`](deployments/reactive-mainnet.json), deployed with [`script/DeployMainnet.s.sol`](script/DeployMainnet.s.sol).
 
 | Contract | Chain | Address |
 |---|---|---|
