@@ -40,7 +40,6 @@ const usdc = (raw: string) => (Number(raw) / 1e6).toLocaleString("en-US", { maxi
 
 
 function ProtoCard({ p }: { p: Proto }) {
-  const left = p.reactive.balance === null ? null : Number(p.reactive.balance);
   return (
     <div className="panel proto-card">
       <div className="panel-head">
@@ -55,10 +54,6 @@ function ProtoCard({ p }: { p: Proto }) {
           <dt>Events seen</dt><dd>{p.reactive.eventsSeen}</dd>
           <dt>Agent decisions</dt><dd>{Object.entries(p.callbacks.skipReasons).map(([k, v]) => `${v} × ${k}`).join(", ") || "—"}</dd>
           <dt>Exited</dt><dd>{usdc(p.callbacks.exitedUsdc)} USDC</dd>
-          <dt>REACT left</dt>
-          <dd className="text">
-            {left === null ? "—" : left < 0.05 || p.reactive.debt !== "0" ? <span className="tag alarm">{left.toFixed(3)} · out of funds</span> : <span className="tag exit">{left.toFixed(3)}</span>}
-          </dd>
           <dt>Contracts</dt>
           <dd className="text">
             <a href={reactscan(`address/${p.addresses.reactive}`)} target="_blank" rel="noreferrer">reactive ↗</a>{" · "}
