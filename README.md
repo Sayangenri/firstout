@@ -18,12 +18,12 @@
 |---|---|---|
 | Base Sepolia [`0x23458166…0823`](https://sepolia.basescan.org/tx/0x23458166ef26bc458a540ee4f4b7b83aed20440146c9be42a6d8cb10c8500823) | Reactive Lasna [`0x94c73591…f5cf`](https://lasna.reactscan.net/tx/0x94c7359105b062ad43a82685e4879b37cc879abbcb62a6827439c45b8924f5cf) | Base Sepolia [`0xe029e109…ad22`](https://sepolia.basescan.org/tx/0xe029e109bfb19cf64a82d2f1497720bbba3712a9454713adee95a9fb5957ad22) |
 
-### Measured latency over the full loop (testnet: 36/36 live runs delivered; mainnet: see [Submission summary](#submission-summary))
+### Measured latency over the full loop (testnet: 46/46 live runs delivered; mainnet: see [Submission summary](#submission-summary))
 
 | | p50 | p95 | max |
 |---|---|---|---|
 | Origin block → callback block, **block timestamps** | **1 s** | **2 s** | 3 s |
-| Origin block → callback block, **block count × 0.2 s** | **1.2 s** | **2.6 s** | 2.6 s |
+| Origin block → callback block, **block count × 0.2 s** | **1.0 s** | **2.4 s** | 2.6 s |
 
 **How it's measured:** both ends are on Base Sepolia. Latency is the callback block's timestamp minus the origin `Repay` block's timestamp. Base timestamps are whole seconds but blocks come every 200 ms, so we also report block distance × 0.2 s. Runs are produced by `scripts/live-loop.ts` and recorded in [evidence/runs.jsonl](evidence/runs.jsonl).
 
@@ -83,14 +83,14 @@ Shared: USDC [`0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`](https://basescan.org
 |---|---|---|---|
 | [`0x23458166ef26bc458a540ee4f4b7b83aed20440146c9be42a6d8cb10c8500823`](https://sepolia.basescan.org/tx/0x23458166ef26bc458a540ee4f4b7b83aed20440146c9be42a6d8cb10c8500823) | [`0x94c7359105b062ad43a82685e4879b37cc879abbcb62a6827439c45b8924f5cf`](https://lasna.reactscan.net/tx/0x94c7359105b062ad43a82685e4879b37cc879abbcb62a6827439c45b8924f5cf) | [`0xe029e109bfb19cf64a82d2f1497720bbba3712a9454713adee95a9fb5957ad22`](https://sepolia.basescan.org/tx/0xe029e109bfb19cf64a82d2f1497720bbba3712a9454713adee95a9fb5957ad22) | 1.0 s |
 
-All 36 testnet runs are in [EVIDENCE.md](EVIDENCE.md); all mainnet loops are listed live on the [Analytics → Mainnet](https://firstout-chi.vercel.app/analytics#mainnet) tab.
+All 46 testnet runs are in [EVIDENCE.md](EVIDENCE.md); all mainnet loops are listed live on the [Analytics → Mainnet](https://firstout-chi.vercel.app/analytics#mainnet) tab.
 
 ### Latency: what we measured and how
 
 | Network | Loops | p50 | p95 |
 |---|---|---|---|
 | Mainnet (Base → Reactive mainnet → Base) | 100 full loops, 3 real exits | **1.6 s** | **2.8 s** |
-| Testnet (Base Sepolia → Lasna → Base Sepolia) | 36/36 runs delivered | **1.2 s** | **2.6 s** |
+| Testnet (Base Sepolia → Lasna → Base Sepolia) | 46/46 runs delivered | **1.0 s** | **2.4 s** |
 
 - **One clock.** The origin event and the callback are both on Base, so latency is measured on a single chain with no cross-chain clock skew.
 - **Two numbers.** Base makes a block every 0.2 s but block timestamps are whole seconds, so the primary figure is *block distance × 0.2 s*; we also report the timestamp difference (testnet p50 1 s).
@@ -102,7 +102,7 @@ All 36 testnet runs are in [EVIDENCE.md](EVIDENCE.md); all mainnet loops are lis
 | Network | Exited by agents | Fee at 0.10% |
 |---|---|---|
 | Mainnet | 3.00 USDC in 3 real exits | $0.003 (not collected: the fee isn't in the deployed contracts yet) |
-| Testnet | 21,614 dUSDC in 54 exits | 21.61 dUSDC |
+| Testnet | 27,030 dUSDC in 67 exits | 27.03 dUSDC |
 
 ## Contents
 
