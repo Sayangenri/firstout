@@ -136,10 +136,38 @@ const stacks: Stack[] = STACKS.flatMap((m) => {
   return b && r && b.router !== "0x0000000000000000000000000000000000000000" ? [new Stack(m, b, r)] : [];
 });
 
+/** Index snapshot written at deploy time (scripts/build-vercel.mjs), so a cold serverless instance only
+ *  scans the blocks since the build instead of backfilling from the deployment block. */
+export const SNAPSHOT_FILE = "snapshot/mainnet.json";
+const big = (_k: string, v: unknown) => (typeof v === "bigint" ? `${v}n` : v);
+const unbig = (_k: string, v: unknown) => (typeof v === "string" && /^\d+n$/.test(v) ? BigInt(v.slice(0, -1)) : v);
+export function mainnetSnapshot() {
+  const idx = Object.fromEntries(stacks.map((s) => [s.meta.id, { st: s.st, seen: [...s.seen] }]));
+  return JSON.stringify({ idx, receipts: [...receipts], blockTs: [...blockTs] }, big);
+}
+function loadSnapshot() {
+  const f = resolve(ROOT, SNAPSHOT_FILE);
+  if (!existsSync(f)) return;
+  const snap = JSON.parse(readFileSync(f, "utf8"), unbig) as {
+    idx: Record<string, { st: State; seen: string[] }>;
+    receipts: [string, { wei: bigint }][];
+    blockTs: [number, number][];
+  };
+  for (const s of stacks) {
+    const x = snap.idx[s.meta.id];
+    if (x) {
+      s.st = x.st;
+      s.seen = new Set(x.seen);
+    }
+  }
+  for (const [k, v] of snap.receipts) receipts.set(k, v);
+  for (const [k, v] of snap.blockTs) blockTs.set(k, v);
+}
+
 export async function tickMainnet() {
   try {
     const [bl, rl] = await Promise.all([baseLogs.getBlockNumber(), rcClient.getBlockNumber()]);
-    for (const s of stacks) await s.tick(bl, rl);
+    await Promise.all(stacks.map((s) => s.tick(bl, rl)));
   } catch (e) {
     console.warn("mainnet tracker:", (e as Error).message.split("\n")[0]);
   }
@@ -158,6 +186,8 @@ async function ts(block: number) {
   return blockTs.get(block)!;
 }
 /** "18" (REACT) in the first deployment file, wei strings in the later ones. */
+loadSnapshot();
+
 const funding = (v?: string) => (v === undefined ? null : v.length > 12 ? Number(formatEther(BigInt(v))) : Number(v));
 
 async function summarize(s: Stack) {
@@ -168,8 +198,7 @@ async function summarize(s: Stack) {
     rcClient.readContract({ address: SYSTEM_CONTRACT, abi: abi.payable, functionName: "reserves", args: [rc.firstOutReactive] }).catch(() => null),
     rcClient.readContract({ address: SYSTEM_CONTRACT, abi: abi.payable, functionName: "debt", args: [rc.firstOutReactive] }).catch(() => null),
   ]);
-  const loops = [];
-  for (const b of [...st.batches].sort((x, y) => y.block - x.block).slice(0, 25)) {
+  const loops = await Promise.all([...st.batches].sort((x, y) => y.block - x.block).slice(0, 25).map(async (b) => {
     try {
       if (!receipts.has(b.tx)) {
         const r = await baseRead.getTransactionReceipt({ hash: b.tx });
@@ -183,7 +212,7 @@ async function summarize(s: Stack) {
     const sk = st.skips.filter(same);
     const ex = st.attempts.filter((x) => same(x) && x.success && x.exited > 0n);
     const [o, c] = await Promise.all([ts(b.originBlock).catch(() => null), ts(b.block).catch(() => null)]);
-    loops.push({
+    return {
       protocol: meta.id,
       originTx: b.originTx,
       originBlock: b.originBlock,
@@ -194,8 +223,8 @@ async function summarize(s: Stack) {
       latencyBlocksS: (b.block - b.originBlock) * BASE_BLOCK_S,
       latencyTsS: o !== null && c !== null ? c - o : null,
       outcome: ex.length ? `exited ${(Number(ex.reduce((a, x) => a + x.exited, 0n)) / 1e6).toFixed(6)} USDC` : sk.length ? `skipped: ${SKIP_REASONS[sk[0].reason] ?? sk[0].reason}` : "no attempt",
-    });
-  }
+    };
+  }));
   // Every real exit (not limited to the recent loops), so a protocol's exits never scroll out of view.
   const exits = st.batches.flatMap((b) => {
     const won = st.attempts.filter((x) => x.originTx.toLowerCase() === b.originTx.toLowerCase() && x.success && x.exited > 0n);

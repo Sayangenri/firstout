@@ -43,6 +43,8 @@ await esbuild.build({
 });
 cpSync(resolve(ROOT, "deployments"), resolve(FN, "deployments"), { recursive: true });
 cpSync(resolve(ROOT, "evidence"), resolve(FN, "evidence"), { recursive: true });
+// Pre-index mainnet so cold instances don't backfill from the deployment block (30 s+).
+run(`pnpm --dir server exec tsx ../scripts/mainnet-snapshot.ts "${resolve(FN, "snapshot/mainnet.json")}"`);
 
 writeFileSync(
   resolve(FN, ".vc-config.json"),
