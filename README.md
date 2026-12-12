@@ -92,7 +92,7 @@ All 46 testnet runs are in [EVIDENCE.md](EVIDENCE.md); all mainnet loops are lis
 
 | Network | Loops | p50 | p95 |
 |---|---|---|---|
-| Mainnet (Base → Reactive mainnet → Base) | 268 full loops, 6 real exits | **1.8 s** | **3.4 s** |
+| Mainnet (Base → Reactive mainnet → Base) | 284 full loops, 6 real exits (Dec 12) | **1.6 s** | **3.4 s** |
 | Testnet (Base Sepolia → Lasna → Base Sepolia) | 46/46 runs delivered | **1.0 s** | **2.4 s** |
 
 - **One clock.** The origin event and the callback are both on Base, so latency is measured on a single chain with no cross-chain clock skew.
@@ -153,6 +153,10 @@ FirstOut doesn't create cash. It changes **who gets the cash that comes back**: 
 FirstOut never holds user funds (the "Option B" design). It's for **lenders only**.
 
 ## How it works
+
+![FirstOut architecture: a refill on Base reaches FirstOutReactive on Reactive, which calls back the router and the lenders' ExitAgents on Base](docs/architecture.png)
+
+The same flow as diagrams (source of the image above: [docs/architecture.html](docs/architecture.html)):
 
 ```mermaid
 flowchart LR
@@ -268,6 +272,8 @@ To show the exit path, not just the listening path, each agent was given a **1 U
 
 A second round on Dec 5 repeated this on all three protocols (Aave 1.6 s, Morpho 1.4 s, Compound 1.6 s), each triggered by a refill from someone else's wallet: 6 real mainnet exits in total. Hashes: [Submission summary](#submission-summary) and [EVIDENCE.md](EVIDENCE.md#real-exits-on-mainnet).
 
+**Where the test money is now.** Every real exit paid its owner's wallet directly. After the second round all of that USDC (3.075967 USDC) was sent from the deployer and listener wallets back to the team's wallet ([`0x815440bb…884a`](https://basescan.org/tx/0x815440bb1d786bc729676f2b954d7fd8c14258ac537530d6c4c25fefdbd9884a), [`0x88901408…4bd8`](https://basescan.org/tx/0x8890140814fe6e3c79d4327d0957ce51bf5d95c9147f30ac95d8086d85434bd8)). The mainnet agents stay armed and keep logging every refill, but with no USDC behind them they record skips, not exits, until someone funds a position again. The six exits above stay on-chain as proof.
+
 **Tested against real Aave.** [`test/fork/AaveBaseFork.t.sol`](test/fork/AaveBaseFork.t.sol) runs the agent against the forked Base market: full exit after interest accrues, repeated partial exits with odd amounts (aToken rounding), and a skip at today's utilization. Run it with `BASE_MAINNET_RPC=https://mainnet.base.org forge test --match-path "test/fork/*"`.
 
 **Limits.** The contracts are **not audited**: don't arm a meaningful position. Every Aave USDC event (~110 per hour) costs the reactive contract a little REACT, so it listens only while funded. When the balance runs out it stops, and nothing else breaks.
@@ -374,7 +380,10 @@ npx vercel deploy --prebuilt --prod
 
 The web app is served as static files and the API (`server/src/vercel.ts`) runs as one function. Serverless
 instances don't keep background loops, so each indexer refreshes on demand when its route is read: the first
-request on a cold instance backfills (about 20 s for mainnet), later ones scan only new blocks. The testnet demo
+request on a cold instance scans the chain, later ones scan only new blocks. To keep that first scan short, the
+build pre-indexes mainnet (`scripts/mainnet-snapshot.ts`) and ships the result with the function, so a cold
+instance only scans the blocks since the last deploy. Redeploy every few days to keep that gap small: after about
+a week without a deploy, the first `/api/mainnet` request can run past Vercel's 60 s limit. The testnet demo
 buttons (Freeze, Repay, Race) need `DEMO_BORROWER_PRIVATE_KEY` in the Vercel project's environment variables;
 without it they answer that demo actions are off and everything else works.
 

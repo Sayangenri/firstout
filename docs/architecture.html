@@ -1,0 +1,102 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:#0b0d12}
+svg{display:block;font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif}
+.t{fill:#e8ebf2}.m{fill:#9aa3b5}.s{font-size:15px}.xs{font-size:13px}
+.box{fill:#151925;stroke:#2c3345;stroke-width:1.5}
+.a{stroke:#e8ebf2;stroke-width:2.5;fill:none;marker-end:url(#h)}
+.d{stroke:#9aa3b5;stroke-width:2;fill:none;stroke-dasharray:6 6;marker-end:url(#hd)}
+.n{fill:#ffb020}.nt{fill:#0b0d12;font-weight:700;font-size:14px}
+.lab{fill:#ffd27a;font-size:14px;font-weight:600}
+</style></head><body>
+<svg width="1600" height="1000" viewBox="0 0 1600 1000" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e8ebf2"/></marker>
+<marker id="hd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa3b5"/></marker>
+</defs>
+
+<text x="40" y="52" class="t" font-size="30" font-weight="700">FirstOut · architecture</text>
+<text x="40" y="82" class="m s">When cash comes back to a frozen lending pool, a Reactive contract pulls armed lenders out in the same moment. Median 1.8 s from refill to cash.</text>
+
+<!-- BASE -->
+<rect x="40" y="110" width="960" height="650" rx="16" fill="#0f1830" stroke="#2d5bff" stroke-width="2"/>
+<text x="64" y="146" fill="#7da0ff" font-size="18" font-weight="700">Base  ·  mainnet + Sepolia</text>
+
+<rect x="80" y="170" width="330" height="170" rx="12" class="box"/>
+<text x="100" y="200" class="t" font-size="17" font-weight="700">Lending pools (USDC)</text>
+<text x="100" y="232" class="t s">• Aave V3 Pool</text>
+<text x="100" y="258" class="t s">• Compound V3 Comet</text>
+<text x="100" y="284" class="t s">• Morpho Blue market</text>
+<text x="100" y="318" class="m xs">frozen at ~100% utilization</text>
+
+<rect x="80" y="600" width="330" height="110" rx="12" class="box"/>
+<text x="100" y="632" class="t" font-size="17" font-weight="700">Lender wallet</text>
+<text x="100" y="660" class="m s">receives USDC directly</text>
+<text x="100" y="684" class="m s">arms an agent with rules</text>
+
+<rect x="560" y="170" width="390" height="80" rx="12" class="box"/>
+<text x="580" y="202" class="t" font-size="17" font-weight="700">Reactive callback proxy</text>
+<text x="580" y="228" class="m xs">0xCc78…4a068 · pays callback gas</text>
+
+<rect x="560" y="300" width="390" height="80" rx="12" class="box"/>
+<text x="580" y="332" class="t" font-size="17" font-weight="700">FirstOutRouter</text>
+<text x="580" y="358" class="m xs">checks rvmId = our Reactive contract</text>
+
+<rect x="560" y="430" width="390" height="100" rx="12" class="box"/>
+<text x="580" y="462" class="t" font-size="17" font-weight="700">ExitAgent clones · one per lender</text>
+<text x="580" y="488" class="m xs">ExitAgent (Aave) · CometExitAgent · MorphoBlueExitAgent</text>
+<text x="580" y="510" class="m xs">rules: threshold, amount, min chunk, expiry, cooldown</text>
+
+<rect x="560" y="610" width="390" height="100" rx="12" class="box"/>
+<text x="580" y="642" class="t" font-size="17" font-weight="700">ExitAgentFactory</text>
+<text x="580" y="668" class="m xs">deploys agents · emits AgentArmed /</text>
+<text x="580" y="690" class="m xs">AgentUpdated / AgentDisarmed</text>
+
+<!-- REACTIVE -->
+<rect x="1080" y="110" width="480" height="650" rx="16" fill="#1d1230" stroke="#9b5cff" stroke-width="2"/>
+<text x="1104" y="144" fill="#c4a0ff" font-size="18" font-weight="700">Reactive Network  ·  mainnet + Lasna</text>
+<rect x="1120" y="300" width="400" height="230" rx="12" class="box"/>
+<text x="1140" y="334" class="t" font-size="19" font-weight="700">FirstOutReactive</text>
+<text x="1140" y="368" class="t s">• subscribes to pool Supply / Repay</text>
+<text x="1140" y="394" class="t s">• registry of armed agents per market</text>
+<text x="1140" y="420" class="t s">• react(): picks up to 10 agents</text>
+<text x="1140" y="446" class="t s">• emits Callback → Base</text>
+<text x="1140" y="490" class="m xs">one contract per protocol · funded in REACT</text>
+
+<!-- FLOW -->
+<path class="a" d="M245,170 V158 H1320 V296"/>
+<text x="1336" y="200" class="lab">① someone repays or</text><text x="1336" y="220" class="lab">supplies USDC → event</text>
+
+<path class="a" d="M1120,415 H1040 V210 H954"/>
+<text x="952" y="290" class="lab">② callback</text>
+
+<path class="a" d="M755,250 V296"/>
+<text x="770" y="280" class="lab">③ execute()</text>
+
+<path class="a" d="M755,380 V426"/>
+<text x="770" y="410" class="lab">④ exit()</text>
+
+<path class="a" d="M560,480 H480 V300 H414"/>
+<text x="490" y="420" class="lab">⑤ withdraw</text>
+
+<path class="a" d="M245,340 V596"/>
+<text x="258" y="470" class="lab">⑥ USDC to lender</text>
+
+<path class="d" d="M410,660 H556"/>
+<text x="430" y="650" class="m xs">arm rules</text>
+<path class="d" d="M950,660 H1060 V515 H1116"/>
+<text x="958" y="685" class="m xs">registry events</text>
+
+<!-- OFF CHAIN -->
+<rect x="40" y="800" width="1520" height="160" rx="16" fill="#11151d" stroke="#2c3345" stroke-width="1.5"/>
+<text x="64" y="834" class="m" font-size="18" font-weight="700">Off-chain  ·  Vercel</text>
+<rect x="80" y="855" width="560" height="85" rx="12" class="box"/>
+<text x="100" y="888" class="t" font-size="17" font-weight="700">Web app (React)</text>
+<text x="100" y="914" class="m xs">arm/disarm agents · live loops · analytics · mainnet proof</text>
+<rect x="700" y="855" width="820" height="85" rx="12" class="box"/>
+<text x="720" y="888" class="t" font-size="17" font-weight="700">API (Hono serverless) + indexers</text>
+<text x="720" y="914" class="m xs">reads both chains: cash-ins, latency per loop, exits, fees · no keys in the browser</text>
+<path class="d" d="M640,897 H696"/>
+<path class="d" d="M1110,855 V770"/>
+<path class="d" d="M760,855 V770"/>
+<text x="1124" y="790" class="m xs">indexes Base + Reactive</text>
+</svg></body></html>
