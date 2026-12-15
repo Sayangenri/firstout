@@ -1,4 +1,11 @@
-# 🚪 FirstOut
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo-dark.png">
+    <img src="brand/logo-light.png" alt="FirstOut" width="420">
+  </picture>
+</p>
+
+# FirstOut
 
 [![CI](https://github.com/Sayangenri/firstout/actions/workflows/ci.yml/badge.svg)](https://github.com/Sayangenri/firstout/actions/workflows/ci.yml)
 ![Tests](https://img.shields.io/badge/forge%20tests-94%20%2B%2012%20fork%20passing-brightgreen)
